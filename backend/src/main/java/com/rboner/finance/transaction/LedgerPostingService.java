@@ -49,16 +49,15 @@ class LedgerPostingService {
 
         Long sourceId = tx.getSourceAccount().getId();
         Long targetId = tx.getTargetAccount().getId();
-        boolean sourceIsCash = tx.getType() == TransactionType.DEPOSIT;
-        boolean targetIsCash = tx.getType() == TransactionType.WITHDRAWAL;
+        TransactionType type = tx.getType();
         Account source;
         Account target;
         if (sourceId < targetId) {
-            source = load(sourceId, sourceIsCash);
-            target = load(targetId, targetIsCash);
+            source = load(sourceId, type.sourceIsCash());
+            target = load(targetId, type.targetIsCash());
         } else {
-            target = load(targetId, targetIsCash);
-            source = load(sourceId, sourceIsCash);
+            target = load(targetId, type.targetIsCash());
+            source = load(sourceId, type.sourceIsCash());
         }
 
         validate(tx, source, target);
