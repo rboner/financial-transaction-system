@@ -1,0 +1,134 @@
+# Finansal İşlem ve Para Transferi Sistemi
+
+Müşterilerin birden fazla hesapta bakiye tuttuğu, para yatırıp çektiği ve birbirine transfer yaptığı bir işlem yönetim sistemi. Backend Spring Boot ve PostgreSQL ile yazıldı, yanında React ile bir arayüz var.
+
+Bakiyeler çift taraflı (double-entry) bir defterden türetilir. Her başarılı işlem bir borç ve bir alacak kaydı yazar, ikisinin toplamı sıfırdır. Defter ve işlem geçmişi veritabanı seviyesinde silinemez ve değiştirilemez.
+
+Mimari kararlar ve elenen alternatifler [docs/MIMARI.md](docs/MIMARI.md) dosyasında, uç noktalar [docs/API.md](docs/API.md) dosyasında.
+
+## Özellikler
+
+- **Müşteri ve hesap yönetimi.** Müşteri oluşturma, güncelleme, arama ve sayfalı listeleme. Müşteri başına TRY, USD veya EUR hesap açma. Hesapları aktif veya pasif yapma.
+- **Finansal işlemler.** Para yatırma, çekme ve hesap numarasıyla transfer. Tutar, limit, bakiye, para birimi ve hesap durumu kontrolleri. Her işleme benzersiz bir işlem numarası (`TRX20261209-00000042`) ve `PENDING`, `SUCCESS`, `FAILED` durumları.
+- **Idempotency.** Para hareketi yapan her istek `Idempotency-Key` başlığı ister. Aynı anahtarla tekrarlanan istek ilk sonucu döner, para ikinci kez hareket etmez.
+- **İşlem geçmişi.** Hesap bazlı geçmiş. Tarih aralığı, işlem türü, durum ve tutar aralığıyla filtreleme, sayfalama ve sıralama. İşlem detayında defter kayıtları.
+- **Raporlama.** Toplam para girişi ve çıkışı, günlük, haftalık ve aylık raporlar, devreden ve kapanış bakiyeli hesap ekstresi, başarılı ve başarısız işlem istatistikleri. Gün sınırları İstanbul saatine göre çizilir.
+- **Mutabakat.** Bakiyelerin defterle, işlemlerin kendi kayıtlarıyla tutarlı olduğunu doğrulayan uç nokta ve her gece çalışan kontrol.
+- **Arayüz.** Müşteri ve yönetici rolleri için Türkçe React arayüzü.
+
+## Teknolojiler
+
+| Katman | Seçim |
+|---|---|
+| Backend | Java 21, Spring Boot 4.0, Spring Data JPA (Hibernate 7), Spring Security (JWT) |
+| Veritabanı | PostgreSQL 17, Flyway migration'ları |
+| API dokümanı | springdoc-openapi (Swagger UI) |
+| Test | JUnit 5, AssertJ, Testcontainers (gerçek PostgreSQL), MockMvc |
+| Arayüz | React 19, TypeScript, Vite, TanStack Query, Recharts |
+| Çalıştırma | Docker, Docker Compose, nginx |
+
+## Hızlı başlangıç (Docker)
+
+Gereken tek şey Docker.
+
+```bash
+docker compose up -d --build
+```
+
+Servisler hazır olunca:
+
+| Adres | İçerik |
+|---|---|
+| http://localhost:3000 | Arayüz |
+| http://localhost:8080/swagger-ui.html | API dokümanı (Swagger UI) |
+| http://localhost:8080/actuator/health | Sağlık kontrolü |
+
+İlk açılışta yapılandırmadaki yönetici hesabı oluşturulur: kullanıcı adı `admin`, şifre `admin12345`. Bu değerler yerel deneme içindir. Başka bir ortamda `ADMIN_PASSWORD` ve `JWT_SECRET` mutlaka değiştirilmelidir.
+
+Arayüzü dolu görmek için örnek veri yükleyin (`curl` ve `jq` gerekir):
+
+```bash
+scripts/demo-data.sh
+```
+
+Betik iki müşteri, dört hesap ve başarısız bir deneme dahil birkaç işlem oluşturur. Müşteri girişleri `ayse` / `ayse12345` ve `mehmet` / `mehmet12345`.
+
+Portlar doluysa ortam değişkeniyle değiştirilebilir:
+
+```bash
+BACKEND_PORT=18080 FRONTEND_PORT=3001 docker compose up -d --build
+```
+
+## Yerel geliştirme
+
+Backend Java 21 ister. Veritabanını Docker ile başlatıp uygulamayı Maven wrapper ile çalıştırın:
+
+```bash
+docker compose up -d postgres
+```
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+Arayüz Node 22 ister. Vite, `/api` isteklerini `http://localhost:8080` adresine yönlendirir:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Arayüz http://localhost:5173 adresinde açılır.
+
+## Testler
+
+```bash
+cd backend && ./mvnw test
+```
+
+Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başlatır, bu yüzden Docker'ın çalışıyor olması gerekir. Kilitleme, tetikleyiciler ve kısıtlar üretimdeki gibi davranır. Bellek içi bir veritabanı `SELECT ... FOR UPDATE` ve PL/pgSQL tetikleyicilerini aynı şekilde çalıştırmaz.
+
+| Test grubu | Neyi doğrular |
+|---|---|
+| `ConcurrencyIntegrationTest` | 16 iş parçacığıyla 200 karşılıklı transferde kilitlenme ve para kaybı olmaması, eşzamanlı çekimlerde bakiyenin eksiye düşmemesi, aynı anahtarla eşzamanlı isteklerde paranın bir kez hareket etmesi |
+| `MoneyMovementIntegrationTest` | Başarılı işlemler, başarısız işlemlerin kaydedilip bakiyeye dokunmaması, idempotency, yetki |
+| `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi |
+| `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi |
+| `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
+| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi |
+| Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, UUIDv7 |
+
+Arayüz için tip kontrolü ve lint:
+
+```bash
+cd frontend && npm run build && npm run lint
+```
+
+## Yapılandırma
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/finance`, `finance`, `finance` | Veritabanı bağlantısı |
+| `JWT_SECRET` | yerel geliştirme değeri | Token imza anahtarı, en az 32 bayt |
+| `JWT_TTL` | `PT8H` | Token geçerlilik süresi |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Hiç yönetici yoksa ilk açılışta oluşturulan hesap |
+| `MAX_TRANSACTION_AMOUNT` | `1000000.00` | Tek işlem limiti |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Arayüzün backend'e doğrudan bağlandığı durumlar için izinli kökenler |
+
+## Proje yapısı
+
+```
+backend/
+  src/main/java/com/rboner/finance/
+    account/          hesaplar, hesap erişim kuralları
+    customer/         müşteriler
+    transaction/      para hareketi, defter, geçmiş, bekleyen işlem temizleyici
+    report/           raporlar (doğrudan SQL ile toplama)
+    reconciliation/   mutabakat
+    security/         JWT, roller, giriş
+    common/           hata yönetimi, sayfalama, istek kimliği, para tipleri
+    config/           uygulama ayarları, Jackson, OpenAPI
+  src/main/resources/db/migration/   Flyway migration'ları
+frontend/             React arayüzü
+docs/                 mimari doküman, API rehberi, OpenAPI çıktısı
+scripts/              örnek veri betiği
+```
