@@ -22,13 +22,13 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
-public class GlobalExceptionHandler {
+class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final ProblemFactory problems;
 
-    public GlobalExceptionHandler(ProblemFactory problems) {
+    GlobalExceptionHandler(ProblemFactory problems) {
         this.problems = problems;
     }
 

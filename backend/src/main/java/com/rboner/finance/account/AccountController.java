@@ -24,11 +24,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Accounts")
-public class AccountController {
+class AccountController {
 
     private final AccountService accountService;
 
-    public AccountController(AccountService accountService) {
+    AccountController(AccountService accountService) {
         this.accountService = accountService;
     }
 

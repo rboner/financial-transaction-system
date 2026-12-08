@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/customers")
 @Tag(name = "Customers")
-public class CustomerController {
+class CustomerController {
 
     private static final Map<String, String> SORTABLE = Map.of(
             "createdAt", "createdAt",
@@ -34,7 +34,7 @@ public class CustomerController {
 
     private final CustomerService customerService;
 
-    public CustomerController(CustomerService customerService) {
+    CustomerController(CustomerService customerService) {
         this.customerService = customerService;
     }
 

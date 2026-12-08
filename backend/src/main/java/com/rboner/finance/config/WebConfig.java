@@ -7,11 +7,11 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration(proxyBeanMethods = false)
-public class WebConfig implements WebMvcConfigurer {
+class WebConfig implements WebMvcConfigurer {
 
     private final CurrentUserArgumentResolver currentUserArgumentResolver;
 
-    public WebConfig(CurrentUserArgumentResolver currentUserArgumentResolver) {
+    WebConfig(CurrentUserArgumentResolver currentUserArgumentResolver) {
         this.currentUserArgumentResolver = currentUserArgumentResolver;
     }
 

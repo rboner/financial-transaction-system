@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-public class ReportService {
+class ReportService {
 
     private static final long MAX_RANGE_DAYS = 731;
 
@@ -36,7 +36,7 @@ public class ReportService {
     private final AccessPolicy accessPolicy;
     private final ZoneId zone;
 
-    public ReportService(ReportRepository reports, AccountRepository accounts, AccountAccess accountAccess,
+    ReportService(ReportRepository reports, AccountRepository accounts, AccountAccess accountAccess,
                          AccessPolicy accessPolicy, AppProperties properties) {
         this.reports = reports;
         this.accounts = accounts;
@@ -100,10 +100,10 @@ public class ReportService {
     private ReportScope scope(CurrentUser user, Long accountId) {
         if (accountId == null) {
             accessPolicy.requireAdmin(user);
-            return ReportScope.system();
+            return new ReportScope.Institution();
         }
         readableAccount(user, accountId);
-        return ReportScope.account(accountId);
+        return new ReportScope.SingleAccount(accountId);
     }
 
     private Account readableAccount(CurrentUser user, Long accountId) {

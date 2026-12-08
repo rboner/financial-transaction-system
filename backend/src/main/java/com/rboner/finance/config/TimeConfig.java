@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
-public class TimeConfig {
+class TimeConfig {
 
     @Bean
     Clock clock() {

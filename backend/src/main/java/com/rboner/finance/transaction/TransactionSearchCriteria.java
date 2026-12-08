@@ -12,7 +12,7 @@ import org.springframework.data.jpa.domain.Specification;
 /**
  * Filters for transaction history. {@code from} is inclusive and {@code to} is exclusive.
  */
-public record TransactionSearchCriteria(Long accountId, Instant from, Instant to, TransactionType type,
+record TransactionSearchCriteria(Long accountId, Instant from, Instant to, TransactionType type,
                                         TransactionStatus status, BigDecimal minAmount, BigDecimal maxAmount) {
 
     public TransactionSearchCriteria {

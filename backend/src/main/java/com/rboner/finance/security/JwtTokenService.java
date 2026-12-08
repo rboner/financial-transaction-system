@@ -12,7 +12,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 @Service
-public class JwtTokenService {
+class JwtTokenService {
 
     static final String ROLE_CLAIM = "role";
     static final String CUSTOMER_CLAIM = "customerId";
@@ -22,7 +22,7 @@ public class JwtTokenService {
     private final AppProperties properties;
     private final Clock clock;
 
-    public JwtTokenService(JwtEncoder encoder, AppProperties properties, Clock clock) {
+    JwtTokenService(JwtEncoder encoder, AppProperties properties, Clock clock) {
         this.encoder = encoder;
         this.properties = properties;
         this.clock = clock;

@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 @Tag(name = "Transactions")
-public class TransactionController {
+class TransactionController {
 
     static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     private static final String KEY_PATTERN = "^[A-Za-z0-9_-]{8,100}$";
@@ -50,7 +50,7 @@ public class TransactionController {
     private final TransactionQueryService queryService;
     private final ZoneId zone;
 
-    public TransactionController(MoneyMovementService moneyMovementService, TransactionQueryService queryService,
+    TransactionController(MoneyMovementService moneyMovementService, TransactionQueryService queryService,
                                  AppProperties properties) {
         this.moneyMovementService = moneyMovementService;
         this.queryService = queryService;

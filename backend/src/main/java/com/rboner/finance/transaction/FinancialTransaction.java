@@ -26,7 +26,7 @@ import org.springframework.data.domain.Persistable;
  */
 @Entity
 @Table(name = "transactions")
-public class FinancialTransaction implements Persistable<UUID> {
+class FinancialTransaction implements Persistable<UUID> {
 
     @Id
     private UUID id;

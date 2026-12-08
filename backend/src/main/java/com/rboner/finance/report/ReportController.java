@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/reports")
 @Tag(name = "Reports")
-public class ReportController {
+class ReportController {
 
     private static final int DEFAULT_DAYS = 30;
 
@@ -34,7 +34,7 @@ public class ReportController {
     private final Clock clock;
     private final ZoneId zone;
 
-    public ReportController(ReportService reportService, Clock clock, AppProperties properties) {
+    ReportController(ReportService reportService, Clock clock, AppProperties properties) {
         this.reportService = reportService;
         this.clock = clock;
         this.zone = properties.reporting().timeZone();

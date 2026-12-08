@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class AuthService {
+class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -18,7 +18,7 @@ public class AuthService {
     private final JwtTokenService tokens;
     private final String dummyHash;
 
-    public AuthService(AppUserRepository users, PasswordEncoder passwordEncoder, JwtTokenService tokens) {
+    AuthService(AppUserRepository users, PasswordEncoder passwordEncoder, JwtTokenService tokens) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.tokens = tokens;

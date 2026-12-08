@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Creates the first administrator from configuration so no credential lives in a migration file.
  */
 @Component
-public class AdminBootstrap implements ApplicationRunner {
+class AdminBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
 
@@ -23,7 +23,7 @@ public class AdminBootstrap implements ApplicationRunner {
     private final AppProperties properties;
     private final Clock clock;
 
-    public AdminBootstrap(AppUserRepository users, PasswordEncoder passwordEncoder, AppProperties properties,
+    AdminBootstrap(AppUserRepository users, PasswordEncoder passwordEncoder, AppProperties properties,
                           Clock clock) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;

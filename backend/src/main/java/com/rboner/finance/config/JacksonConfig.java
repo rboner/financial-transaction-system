@@ -8,7 +8,7 @@ import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.ser.std.ToStringSerializer;
 
 @Configuration(proxyBeanMethods = false)
-public class JacksonConfig {
+class JacksonConfig {
 
     /**
      * Money leaves the API as a string ("150.75") so no client parses it into a binary floating point number.

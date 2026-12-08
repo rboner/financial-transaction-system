@@ -9,11 +9,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/admin/reconciliation")
 @Tag(name = "Reconciliation")
-public class ReconciliationController {
+class ReconciliationController {
 
     private final ReconciliationService reconciliationService;
 
-    public ReconciliationController(ReconciliationService reconciliationService) {
+    ReconciliationController(ReconciliationService reconciliationService) {
         this.reconciliationService = reconciliationService;
     }
 

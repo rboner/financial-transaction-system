@@ -15,7 +15,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface TransactionRepository extends JpaRepository<FinancialTransaction, UUID>,
+interface TransactionRepository extends JpaRepository<FinancialTransaction, UUID>,
         JpaSpecificationExecutor<FinancialTransaction> {
 
     Optional<FinancialTransaction> findByInitiatedByAndIdempotencyKey(Long initiatedBy, String idempotencyKey);

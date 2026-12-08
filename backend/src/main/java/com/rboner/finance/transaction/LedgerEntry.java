@@ -21,7 +21,7 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "ledger_entries")
-public class LedgerEntry {
+class LedgerEntry {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

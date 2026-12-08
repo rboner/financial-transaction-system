@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-public class TransactionQueryService {
+class TransactionQueryService {
 
     private final TransactionRepository transactions;
     private final LedgerEntryRepository ledgerEntries;
@@ -31,7 +31,7 @@ public class TransactionQueryService {
     private final AccountAccess accountAccess;
     private final AccessPolicy accessPolicy;
 
-    public TransactionQueryService(TransactionRepository transactions, LedgerEntryRepository ledgerEntries,
+    TransactionQueryService(TransactionRepository transactions, LedgerEntryRepository ledgerEntries,
                                    AccountRepository accounts, AccountAccess accountAccess,
                                    AccessPolicy accessPolicy) {
         this.transactions = transactions;

@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
  * nightly job or on a read replica, not on the request path.
  */
 @Service
-public class ReconciliationService {
+class ReconciliationService {
 
     private static final Logger log = LoggerFactory.getLogger(ReconciliationService.class);
 
@@ -32,7 +32,7 @@ public class ReconciliationService {
     private final AppProperties properties;
     private final Clock clock;
 
-    public ReconciliationService(JdbcClient jdbc, AppProperties properties, Clock clock) {
+    ReconciliationService(JdbcClient jdbc, AppProperties properties, Clock clock) {
         this.jdbc = jdbc;
         this.properties = properties;
         this.clock = clock;
