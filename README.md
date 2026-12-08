@@ -97,7 +97,13 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi |
 | Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, UUIDv7 |
 
-Arayüz için tip kontrolü ve lint:
+Arayüz testleri Vitest ile çalışır. Türkçe tutar biçimlerinin ("1.250,50", "50.000") doğru okunduğunu ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
+
+```bash
+cd frontend && npm test
+```
+
+Tip kontrolü ve lint:
 
 ```bash
 cd frontend && npm run build && npm run lint

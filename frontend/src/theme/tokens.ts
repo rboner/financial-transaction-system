@@ -49,8 +49,8 @@ const TEXT_STEPS: Record<Mode, readonly number[]> = { light: [600, 700, 800, 900
 
 /**
  * Colored text on a surface (an amount, a link, an error label). A fill step is sized for a label ON it,
- * not for text MADE of it, so text gets its own step: the first one that clears AA on the palest surface.
+ * not for text MADE of it, so text gets its own step: the first one that clears AA on every surface of the mode.
  */
 export function textColor(mode: Mode, hue: HueName): string {
-  return firstStepClearingAA(COLORS[hue], TEXT_STEPS[mode], SURFACES[mode].highlighted1)
+  return firstStepClearingAA(COLORS[hue], TEXT_STEPS[mode], Object.values(SURFACES[mode]))
 }

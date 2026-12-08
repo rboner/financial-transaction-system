@@ -9,8 +9,8 @@ export function readableOn(background: string): string {
   return onWhite >= AA_NORMAL || onWhite >= getContrastRatio(background, '#000000') ? '#FFFFFF' : '#000000'
 }
 
-/** The first step of a scale that clears AA against a surface; the last step if none does. */
-export function firstStepClearingAA(scale: Record<number, string>, steps: readonly number[], surface: string): string {
-  const step = steps.find((candidate) => getContrastRatio(scale[candidate], surface) >= AA_NORMAL) ?? steps[steps.length - 1]
-  return scale[step]
+/** The first step of a scale that clears AA against every given surface; the last step if none does. */
+export function firstStepClearingAA(scale: Record<number, string>, steps: readonly number[], surfaces: readonly string[]): string {
+  const clears = (step: number) => surfaces.every((surface) => getContrastRatio(scale[step], surface) >= AA_NORMAL)
+  return scale[steps.find(clears) ?? steps[steps.length - 1]]
 }
