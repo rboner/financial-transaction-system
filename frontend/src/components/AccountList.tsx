@@ -1,35 +1,65 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import {
+  Box,
+  Button,
+  Card,
+  CardActionArea,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import AddIcon from '@material-symbols/svg-400/rounded/add.svg?react'
 import { api } from '../api/endpoints'
 import type { Account, Currency } from '../api/types'
 import { formatMoney } from '../lib/format'
 import { AccountStatusBadge } from './Badges'
-import { Dialog } from './Dialog'
+import { Icon } from './Icon'
 import { EmptyState, ErrorNotice } from './Notice'
+
+const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
+  { value: 'TRY', label: 'Türk lirası (TRY)' },
+  { value: 'USD', label: 'ABD doları (USD)' },
+  { value: 'EUR', label: 'Euro (EUR)' },
+]
 
 export function AccountList({ accounts }: { accounts: Account[] }) {
   if (accounts.length === 0) {
     return (
-      <div className="panel">
+      <Card>
         <EmptyState title="Henüz hesap yok">Para yatırmak ve transfer yapmak için bir hesap açın.</EmptyState>
-      </div>
+      </Card>
     )
   }
   return (
-    <div className="account-list">
+    <Stack spacing={1.5}>
       {accounts.map((account) => (
-        <Link key={account.id} to={`/hesaplar/${account.id}`} className="account-row">
-          <div>
-            <div className="name">
-              {account.name} {account.status === 'PASSIVE' && <AccountStatusBadge status={account.status} />}
-            </div>
-            <div className="number">{account.accountNumber}</div>
-          </div>
-          <div className="balance">{formatMoney(account.balance, account.currency)}</div>
-        </Link>
+        <Card key={account.id}>
+          <CardActionArea component={Link} to={`/hesaplar/${account.id}`} sx={{ px: 3, py: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              <Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="subtitle1">{account.name}</Typography>
+                  {account.status === 'PASSIVE' && <AccountStatusBadge status={account.status} />}
+                </Box>
+                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                  {account.accountNumber}
+                </Typography>
+              </Box>
+              <Typography variant="h6" component="p" sx={{ textAlign: 'right' }}>
+                {formatMoney(account.balance, account.currency)}
+              </Typography>
+            </Box>
+          </CardActionArea>
+        </Card>
       ))}
-    </div>
+    </Stack>
   )
 }
 
@@ -54,32 +84,46 @@ export function OpenAccountButton({ customerId }: { customerId: number }) {
 
   return (
     <>
-      <button type="button" className="button" onClick={() => { mutation.reset(); setOpen(true) }}>
+      <Button
+        variant="contained"
+        startIcon={<Icon symbol={AddIcon} />}
+        onClick={() => {
+          mutation.reset()
+          setOpen(true)
+        }}
+      >
         Hesap aç
-      </button>
-      <Dialog open={open} title="Yeni hesap" onClose={() => setOpen(false)}>
-        <form onSubmit={submit} className="stack">
-          <div className="field">
-            <label htmlFor="currency">Para birimi</label>
-            <select id="currency" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
-              <option value="TRY">Türk lirası (TRY)</option>
-              <option value="USD">ABD doları (USD)</option>
-              <option value="EUR">Euro (EUR)</option>
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="account-name">Hesap adı (isteğe bağlı)</label>
-            <input id="account-name" maxLength={100} placeholder="Örnek: Birikim" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle>Yeni hesap</DialogTitle>
+        <form onSubmit={submit}>
+          <DialogContent sx={{ pt: 0 }}>
+            <Stack spacing={2.5} sx={{ pt: 1 }}>
+              <TextField select label="Para birimi" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+                {CURRENCY_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Hesap adı (isteğe bağlı)"
+                placeholder="Örnek: Birikim"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                slotProps={{ htmlInput: { maxLength: 100 } }}
+              />
+            </Stack>
+          </DialogContent>
           <ErrorNotice error={mutation.error} />
-          <div className="button-row">
-            <button type="submit" className="button" disabled={mutation.isPending}>
-              Hesabı aç
-            </button>
-            <button type="button" className="button secondary" onClick={() => setOpen(false)}>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button color="inherit" onClick={() => setOpen(false)}>
               Vazgeç
-            </button>
-          </div>
+            </Button>
+            <Button type="submit" variant="contained" loading={mutation.isPending}>
+              Hesabı aç
+            </Button>
+          </DialogActions>
         </form>
       </Dialog>
     </>

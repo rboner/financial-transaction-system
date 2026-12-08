@@ -174,7 +174,17 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 | Bildirim, analitik gibi yan etkiler | Transactional outbox ile olay yayımlamak. 11. bölümdeki çok alıcılı Kafka modeli. |
 | Çok büyük defter tablosu | `ledger_entries` ve `transactions` tablolarını aylık bölümlemek (partitioning). |
 
-## 11. Bilinçli sınırlamalar
+## 11. Arayüz
+
+Arayüz React ve Material UI ile yazıldı. Renkler bileşenlerde sabit değer olarak değil, temadaki semantik token'lar üzerinden kullanılır:
+
+- **Katmanlar.** Ham renk skalaları (`theme/constants.ts`), rol tablosu (`theme/tokens.ts`: her renk için açık ve koyu modda zayıf, dolgu ve güçlü tonlar), açık ve koyu paletler (`theme/palette.ts`) ve yalnızca renkle ilgili küçük bileşen ayarları (`theme/components.ts`).
+- **Okunabilirlik.** Dolgu rengi üzerine yazılan etiketin beyaz mı siyah mı olacağı ve renkli metnin hangi tonda olacağı WCAG AA (4,5:1) kontrastına göre hesaplanır, elle seçilmez.
+- **Anlam.** Hesaptan çıkan para `error.text`, giren para `success.text` ile gösterilir. Rozetler `palette.tag` çiftlerini kullanır. Böylece koyu modda renkler kendiliğinden doğru ton alır.
+- **Görünüm.** Açık, koyu veya sistem tercihi Zustand ile tutulur ve tarayıcıda saklanır.
+- **Para hareketi formu.** Her form açılışında bir idempotency anahtarı üretilir, bağlantı koparsa aynı anahtarla yeniden gönderilir. Türkçe tutar biçimi ("1.250,50") kabul edilir.
+
+## 12. Bilinçli sınırlamalar
 
 - Döviz çevirisi yok. Farklı para birimindeki hesaplar arası transfer `CURRENCY_MISMATCH` ile reddedilir. 12. bölümde de kapsam dışıdır.
 - Gerçek bir banka veya ödeme kuruluşu entegrasyonu yok. Para yatırma ve çekme kasa hesabına karşı kaydedilir.

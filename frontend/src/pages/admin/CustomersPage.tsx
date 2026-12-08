@@ -1,9 +1,31 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
+import {
+  Box,
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  InputAdornment,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+} from '@mui/material'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import AddIcon from '@material-symbols/svg-400/rounded/add.svg?react'
+import SearchIcon from '@material-symbols/svg-400/rounded/search.svg?react'
 import { api, type NewCustomerInput } from '../../api/endpoints'
-import { Dialog } from '../../components/Dialog'
+import { Icon } from '../../components/Icon'
+import { CLICKABLE_ROW_SX, LEDGER_TABLE_SX } from '../../components/ledgerTableStyles'
 import { EmptyState, ErrorNotice } from '../../components/Notice'
+import { PageHeader } from '../../components/PageHeader'
 import { Pagination } from '../../components/Pagination'
 import { fieldErrorsOf } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
@@ -12,82 +34,112 @@ export function CustomersPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
+  const [size, setSize] = useState(20)
   const [creating, setCreating] = useState(false)
   const customers = useQuery({
-    queryKey: ['customers', search, page],
-    queryFn: () => api.customers({ q: search.trim() || undefined, page, size: 20 }),
+    queryKey: ['customers', search, page, size],
+    queryFn: () => api.customers({ q: search.trim() || undefined, page, size }),
     placeholderData: keepPreviousData,
   })
   const rows = customers.data?.content ?? []
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Müşteriler</h1>
-          <p>Müşteri kaydı oluşturun, hesaplarını ve işlemlerini yönetin.</p>
-        </div>
-        <button type="button" className="button" onClick={() => setCreating(true)}>
-          Müşteri ekle
-        </button>
-      </header>
-      <div className="panel">
-        <div className="filters">
-          <div className="field">
-            <label htmlFor="c-search">Ad, soyad veya e-posta ile ara</label>
-            <input id="c-search" type="search" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0) }} />
-          </div>
-        </div>
+    <>
+      <PageHeader
+        title="Müşteriler"
+        description="Müşteri kaydı oluşturun, hesaplarını ve işlemlerini yönetin."
+        actions={
+          <Button variant="contained" startIcon={<Icon symbol={AddIcon} />} onClick={() => setCreating(true)}>
+            Müşteri ekle
+          </Button>
+        }
+      />
+      <Card>
+        <Box sx={{ p: 2, bgcolor: 'background.highlighted1', borderBottom: 1, borderColor: 'divider' }}>
+          <TextField
+            size="small"
+            fullWidth
+            type="search"
+            label="Ad, soyad veya e-posta ile ara"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(0)
+            }}
+            slotProps={{ input: { startAdornment: <InputAdornment position="start"><Icon symbol={SearchIcon} fontSize="small" /></InputAdornment> } }}
+          />
+        </Box>
         <ErrorNotice error={customers.error} />
         {customers.isSuccess && rows.length === 0 ? (
           <EmptyState title={search ? 'Aramaya uyan müşteri yok' : 'Henüz müşteri yok'}>
             {!search && 'İlk müşteriyi eklemek için sağ üstteki butonu kullanın.'}
           </EmptyState>
         ) : (
-          <div className="table-scroll">
-            <table className="passbook">
-              <thead>
-                <tr>
-                  <th>Ad soyad</th>
-                  <th>E-posta</th>
-                  <th>Telefon</th>
-                  <th>Kayıt tarihi</th>
-                </tr>
-              </thead>
-              <tbody>
+          <TableContainer>
+            <Table size="small" sx={LEDGER_TABLE_SX}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Ad soyad</TableCell>
+                  <TableCell>E-posta</TableCell>
+                  <TableCell>Telefon</TableCell>
+                  <TableCell>Kayıt tarihi</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {rows.map((customer) => (
-                  <tr
+                  <TableRow
                     key={customer.id}
+                    hover
                     tabIndex={0}
+                    sx={CLICKABLE_ROW_SX}
                     onClick={() => navigate(`/musteriler/${customer.id}`)}
-                    onKeyDown={(e) => e.key === 'Enter' && navigate(`/musteriler/${customer.id}`)}
+                    onKeyDown={(event) => event.key === 'Enter' && navigate(`/musteriler/${customer.id}`)}
                   >
-                    <td><strong>{customer.firstName} {customer.lastName}</strong></td>
-                    <td>{customer.email}</td>
-                    <td>{customer.phone ?? '—'}</td>
-                    <td>{formatDateTime(customer.createdAt)}</td>
-                  </tr>
+                    <TableCell sx={{ fontWeight: 'medium' }}>
+                      {customer.firstName} {customer.lastName}
+                    </TableCell>
+                    <TableCell>{customer.email}</TableCell>
+                    <TableCell>{customer.phone ?? '–'}</TableCell>
+                    <TableCell>{formatDateTime(customer.createdAt)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
         {customers.data && (
-          <Pagination page={customers.data.page} totalPages={customers.data.totalPages}
-            totalElements={customers.data.totalElements} onChange={setPage} />
+          <Pagination
+            page={customers.data.page}
+            size={size}
+            totalElements={customers.data.totalElements}
+            onPageChange={setPage}
+            onSizeChange={(next) => {
+              setSize(next)
+              setPage(0)
+            }}
+          />
         )}
-      </div>
+      </Card>
       {creating && <CreateCustomerDialog onClose={() => setCreating(false)} />}
-    </div>
+    </>
   )
 }
 
-const emptyCustomer: NewCustomerInput = { firstName: '', lastName: '', email: '', phone: '', username: '', password: '' }
+const EMPTY_CUSTOMER: NewCustomerInput = { firstName: '', lastName: '', email: '', phone: '', username: '', password: '' }
+
+const NEW_CUSTOMER_FIELDS: { key: keyof NewCustomerInput; label: string; type?: string; hint?: string; half?: boolean }[] = [
+  { key: 'firstName', label: 'Ad', half: true },
+  { key: 'lastName', label: 'Soyad', half: true },
+  { key: 'email', label: 'E-posta', type: 'email' },
+  { key: 'phone', label: 'Telefon (isteğe bağlı)', type: 'tel' },
+  { key: 'username', label: 'Kullanıcı adı', hint: 'Harf, rakam, nokta veya tire', half: true },
+  { key: 'password', label: 'Geçici şifre', type: 'password', hint: 'En az 8 karakter', half: true },
+]
 
 function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [form, setForm] = useState(emptyCustomer)
+  const [form, setForm] = useState(EMPTY_CUSTOMER)
   const mutation = useMutation({
     mutationFn: () => api.createCustomer({ ...form, phone: form.phone?.trim() || undefined }),
     onSuccess: (customer) => {
@@ -96,14 +148,6 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
     },
   })
   const errors = fieldErrorsOf(mutation.error)
-  const field = (key: keyof NewCustomerInput, label: string, type = 'text', hint?: string) => (
-    <div className="field">
-      <label htmlFor={`new-${key}`}>{label}</label>
-      <input id={`new-${key}`} type={type} autoComplete="off" value={form[key] ?? ''} aria-invalid={Boolean(errors[key])}
-        onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
-      {errors[key] ? <span className="error">{errors[key]}</span> : hint && <span className="hint">{hint}</span>}
-    </div>
-  )
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -111,23 +155,37 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <Dialog open title="Yeni müşteri" onClose={onClose}>
-      <form onSubmit={submit} className="stack">
-        <div className="form-grid">
-          {field('firstName', 'Ad')}
-          {field('lastName', 'Soyad')}
-        </div>
-        {field('email', 'E-posta', 'email')}
-        {field('phone', 'Telefon (isteğe bağlı)', 'tel')}
-        <div className="form-grid">
-          {field('username', 'Kullanıcı adı', 'text', 'Harf, rakam, nokta veya tire')}
-          {field('password', 'Geçici şifre', 'password', 'En az 8 karakter')}
-        </div>
+    <Dialog open onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Yeni müşteri</DialogTitle>
+      <form onSubmit={submit}>
+        <DialogContent sx={{ pt: 0 }}>
+          <Stack spacing={2.5} sx={{ pt: 1 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              {NEW_CUSTOMER_FIELDS.map((field) => (
+                <TextField
+                  key={field.key}
+                  label={field.label}
+                  type={field.type ?? 'text'}
+                  autoComplete="off"
+                  value={form[field.key] ?? ''}
+                  error={Boolean(errors[field.key])}
+                  helperText={errors[field.key] ?? field.hint}
+                  onChange={(event) => setForm({ ...form, [field.key]: event.target.value })}
+                  sx={{ gridColumn: field.half ? 'auto' : '1 / -1' }}
+                />
+              ))}
+            </Box>
+          </Stack>
+        </DialogContent>
         <ErrorNotice error={mutation.error} />
-        <div className="button-row">
-          <button type="submit" className="button" disabled={mutation.isPending}>Müşteriyi oluştur</button>
-          <button type="button" className="button secondary" onClick={onClose}>Vazgeç</button>
-        </div>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button color="inherit" onClick={onClose}>
+            Vazgeç
+          </Button>
+          <Button type="submit" variant="contained" loading={mutation.isPending}>
+            Müşteriyi oluştur
+          </Button>
+        </DialogActions>
       </form>
     </Dialog>
   )

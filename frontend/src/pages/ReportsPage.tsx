@@ -1,21 +1,51 @@
 import { useState } from 'react'
+import {
+  Box,
+  Card,
+  CardHeader,
+  LinearProgress,
+  List,
+  ListItem,
+  ListItemText,
+  MenuItem,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
+  useTheme,
+} from '@mui/material'
+import { BarChart } from '@mui/x-charts/BarChart'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { api } from '../api/endpoints'
 import type { Currency, Period, Totals } from '../api/types'
 import { useCurrentUser } from '../auth/AuthContext'
+import { DateFilter } from '../components/DateFilter'
+import { AMOUNT_CELL_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from '../components/ledgerTableStyles'
 import { EmptyState, ErrorNotice } from '../components/Notice'
+import { PageHeader } from '../components/PageHeader'
+import { StatGrid } from '../components/StatGrid'
 import { daysAgoIso, failureLabel, formatDate, formatMoney, todayIso, typeLabel } from '../lib/format'
 
-const periodLabels: Record<Period, string> = { DAILY: 'Günlük', WEEKLY: 'Haftalık', MONTHLY: 'Aylık' }
+const PERIOD_LABELS: Record<Period, string> = { DAILY: 'Günlük', WEEKLY: 'Haftalık', MONTHLY: 'Aylık' }
+
+const percent = (rate: string) => `%${(Number(rate) * 100).toFixed(1)}`
 
 export function ReportsPage() {
   const user = useCurrentUser()
+  const theme = useTheme()
   const isAdmin = user.role === 'ADMIN'
   const [from, setFrom] = useState(daysAgoIso(29))
   const [to, setTo] = useState(todayIso())
   const [period, setPeriod] = useState<Period>('DAILY')
   const [accountId, setAccountId] = useState<number | undefined>(undefined)
+  const [chartCurrency, setChartCurrency] = useState<Currency>('TRY')
 
   const accounts = useQuery({
     queryKey: ['accounts', user.customerId],
@@ -23,7 +53,7 @@ export function ReportsPage() {
     enabled: !isAdmin,
   })
   const selectedAccount = isAdmin ? accountId : accountId ?? accounts.data?.[0]?.id
-  const ready = isAdmin || selectedAccount !== undefined
+  const ready = (isAdmin || selectedAccount !== undefined) && Boolean(from && to)
   const range = { accountId: selectedAccount, from, to }
 
   const summary = useQuery({ queryKey: ['summary', range], queryFn: () => api.summary(range), enabled: ready, placeholderData: keepPreviousData })
@@ -36,197 +66,184 @@ export function ReportsPage() {
   const stats = useQuery({ queryKey: ['stats', range], queryFn: () => api.statusStatistics(range), enabled: ready, placeholderData: keepPreviousData })
 
   const currencies = summary.data?.totals.map((totals) => totals.currency) ?? []
-  const [chartCurrency, setChartCurrency] = useState<Currency>('TRY')
   const shownCurrency = currencies.includes(chartCurrency) ? chartCurrency : currencies[0]
   const chartData = (periodic.data?.buckets ?? [])
     .filter((bucket) => bucket.totals.currency === shownCurrency)
     .map((bucket) => ({
       label: formatDate(bucket.periodStart),
-      Giren: Number(bucket.totals.totalInflow),
-      Çıkan: Number(bucket.totals.totalOutflow),
+      inflow: Number(bucket.totals.totalInflow),
+      outflow: Number(bucket.totals.totalOutflow),
     }))
+  const chartMoney = (value: number | null) => (value === null ? '' : formatMoney(String(value), shownCurrency ?? 'TRY'))
 
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Raporlar</h1>
-          <p>{isAdmin ? 'Kurum genelinde para girişi, çıkışı ve işlem sonuçları.' : 'Hesabınızın para girişi, çıkışı ve işlem sonuçları.'}</p>
-        </div>
-      </header>
-
-      <div className="stack">
-        <div className="panel">
-          <div className="filters" style={{ borderBottom: 0, borderRadius: 'var(--radius-panel)' }}>
+    <>
+      <PageHeader
+        title="Raporlar"
+        description={isAdmin ? 'Kurum genelinde para girişi, çıkışı ve işlem sonuçları.' : 'Hesabınızın para girişi, çıkışı ve işlem sonuçları.'}
+      />
+      <Stack spacing={3}>
+        <Card>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 1.5, p: 2 }}>
             {!isAdmin && (
-              <div className="field">
-                <label htmlFor="r-account">Hesap</label>
-                <select id="r-account" value={selectedAccount ?? ''} onChange={(e) => setAccountId(Number(e.target.value))}>
-                  {accounts.data?.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name} ({account.accountNumber})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="field">
-              <label htmlFor="r-from">Başlangıç</label>
-              <input id="r-from" type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="r-to">Bitiş</label>
-              <input id="r-to" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="r-period">Kırılım</label>
-              <select id="r-period" value={period} onChange={(e) => setPeriod(e.target.value as Period)}>
-                {Object.entries(periodLabels).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
+              <TextField
+                select
+                size="small"
+                label="Hesap"
+                value={selectedAccount ?? ''}
+                onChange={(event) => setAccountId(Number(event.target.value))}
+              >
+                {accounts.data?.map((account) => (
+                  <MenuItem key={account.id} value={account.id}>
+                    {account.name} ({account.accountNumber})
+                  </MenuItem>
                 ))}
-              </select>
-            </div>
-          </div>
-        </div>
+              </TextField>
+            )}
+            <DateFilter label="Başlangıç" value={from} maxDate={to} onChange={setFrom} />
+            <DateFilter label="Bitiş" value={to} minDate={from} onChange={setTo} />
+            <TextField select size="small" label="Kırılım" value={period} onChange={(event) => setPeriod(event.target.value as Period)}>
+              {Object.entries(PERIOD_LABELS).map(([value, label]) => (
+                <MenuItem key={value} value={value}>
+                  {label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+        </Card>
 
         {!isAdmin && accounts.data?.length === 0 && (
-          <div className="panel"><EmptyState title="Rapor için önce bir hesap açın" /></div>
+          <Card>
+            <EmptyState title="Rapor için önce bir hesap açın" />
+          </Card>
         )}
         <ErrorNotice error={summary.error ?? periodic.error ?? stats.error} />
 
         {summary.data && (
-          <div className="panel">
-            <div className="panel-header">
-              <h2>Toplam para girişi ve çıkışı</h2>
-              <span className="muted small">{formatDate(from)} ile {formatDate(to)} arası</span>
-            </div>
+          <Card>
+            <CardHeader
+              title="Toplam para girişi ve çıkışı"
+              subheader={`${formatDate(from)} ile ${formatDate(to)} arası`}
+              slotProps={{ title: { variant: 'subtitle1' }, subheader: { variant: 'body2' } }}
+              sx={{ borderBottom: 1, borderColor: 'divider' }}
+            />
             {summary.data.totals.length === 0 ? (
               <EmptyState title="Bu tarihlerde işlem yok" />
             ) : (
               summary.data.totals.map((totals) => <TotalsRow key={totals.currency} totals={totals} isAdmin={isAdmin} />)
             )}
-          </div>
+          </Card>
         )}
 
-        {periodic.data && chartData.length > 0 && (
-          <div className="panel">
-            <div className="panel-header">
-              <h2>{periodLabels[period]} hareketler</h2>
-              {currencies.length > 1 && (
-                <div className="button-row" role="group" aria-label="Para birimi">
-                  {currencies.map((currency) => (
-                    <button
-                      key={currency}
-                      type="button"
-                      className={currency === shownCurrency ? 'button small' : 'button secondary small'}
-                      onClick={() => setChartCurrency(currency)}
-                    >
-                      {currency}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div className="chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} barGap={2} maxBarSize={44}>
-                  <CartesianGrid vertical={false} stroke="#d6ddd9" />
-                  <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} />
-                  <YAxis tickLine={false} axisLine={false} fontSize={12} width={80}
-                    tickFormatter={(value: number) => new Intl.NumberFormat('tr-TR', { notation: 'compact' }).format(value)} />
-                  <Tooltip formatter={(value) => formatMoney(String(value), shownCurrency!)} cursor={{ fill: '#eef1ee' }} />
-                  <Legend iconType="square" />
-                  <Bar dataKey="Giren" fill="#1d7549" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="Çıkan" fill="#a8342a" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+        {chartData.length > 0 && (
+          <Card>
+            <CardHeader
+              title={`${PERIOD_LABELS[period]} hareketler`}
+              slotProps={{ title: { variant: 'subtitle1' } }}
+              action={
+                currencies.length > 1 && (
+                  <ToggleButtonGroup
+                    exclusive
+                    size="small"
+                    value={shownCurrency}
+                    aria-label="Para birimi"
+                    onChange={(_, value: Currency | null) => value && setChartCurrency(value)}
+                  >
+                    {currencies.map((currency) => (
+                      <ToggleButton key={currency} value={currency}>
+                        {currency}
+                      </ToggleButton>
+                    ))}
+                  </ToggleButtonGroup>
+                )
+              }
+            />
+            <BarChart
+              height={300}
+              dataset={chartData}
+              xAxis={[{ scaleType: 'band', dataKey: 'label', categoryGapRatio: chartData.length < 4 ? 0.75 : 0.4 }]}
+              yAxis={[{ width: 72, valueFormatter: (value: number) => new Intl.NumberFormat('tr-TR', { notation: 'compact' }).format(value) }]}
+              series={[
+                { dataKey: 'inflow', label: 'Giren', color: theme.palette.success.main, valueFormatter: chartMoney },
+                { dataKey: 'outflow', label: 'Çıkan', color: theme.palette.error.main, valueFormatter: chartMoney },
+              ]}
+              borderRadius={4}
+            />
+          </Card>
         )}
 
         {stats.data && stats.data.total > 0 && (
-          <div className="panel">
-            <div className="panel-header">
-              <h2>Başarılı ve başarısız işlemler</h2>
-              <span className="muted small">Başarı oranı %{(Number(stats.data.successRate) * 100).toFixed(1)}</span>
-            </div>
-            <div className="panel-body">
-              <div className="rate-bar" aria-hidden="true">
-                <span style={{ width: `${Number(stats.data.successRate) * 100}%` }} />
-              </div>
-            </div>
-            <div className="table-scroll">
-              <table className="passbook">
-                <thead>
-                  <tr>
-                    <th>İşlem türü</th>
-                    <th className="num">Toplam</th>
-                    <th className="num">Başarılı</th>
-                    <th className="num">Başarısız</th>
-                    <th className="num">Beklemede</th>
-                    <th className="num">Başarı oranı</th>
-                  </tr>
-                </thead>
-                <tbody>
+          <Card>
+            <CardHeader
+              title="Başarılı ve başarısız işlemler"
+              subheader={`Başarı oranı ${percent(stats.data.successRate)}`}
+              slotProps={{ title: { variant: 'subtitle1' }, subheader: { variant: 'body2' } }}
+            />
+            <Box sx={{ px: 2, pb: 2 }}>
+              <LinearProgress
+                variant="determinate"
+                color="success"
+                value={Number(stats.data.successRate) * 100}
+                aria-label="Başarı oranı"
+                sx={{ height: 8, borderRadius: 4, bgcolor: 'error.light' }}
+              />
+            </Box>
+            <TableContainer>
+              <Table size="small" sx={LEDGER_TABLE_SX}>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>İşlem türü</TableCell>
+                    <TableCell sx={AMOUNT_CELL_SX}>Toplam</TableCell>
+                    <TableCell sx={CREDIT_CELL_SX}>Başarılı</TableCell>
+                    <TableCell sx={DEBIT_CELL_SX}>Başarısız</TableCell>
+                    <TableCell sx={AMOUNT_CELL_SX}>Beklemede</TableCell>
+                    <TableCell sx={AMOUNT_CELL_SX}>Başarı oranı</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
                   {stats.data.byType.map((row) => (
-                    <tr key={row.type} className="static">
-                      <td>{typeLabel[row.type]}</td>
-                      <td className="num">{row.total}</td>
-                      <td className="num in">{row.success}</td>
-                      <td className="num out">{row.failed}</td>
-                      <td className="num">{row.pending}</td>
-                      <td className="num">%{(Number(row.successRate) * 100).toFixed(1)}</td>
-                    </tr>
+                    <TableRow key={row.type}>
+                      <TableCell>{typeLabel[row.type]}</TableCell>
+                      <TableCell sx={AMOUNT_CELL_SX}>{row.total}</TableCell>
+                      <TableCell sx={CREDIT_CELL_SX}>{row.success}</TableCell>
+                      <TableCell sx={DEBIT_CELL_SX}>{row.failed}</TableCell>
+                      <TableCell sx={AMOUNT_CELL_SX}>{row.pending}</TableCell>
+                      <TableCell sx={AMOUNT_CELL_SX}>{percent(row.successRate)}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableContainer>
             {stats.data.failureReasons.length > 0 && (
-              <div className="panel-body">
-                <h3>Başarısızlık nedenleri</h3>
-                <ul className="small" style={{ margin: '0.5rem 0 0', paddingLeft: '1.25rem' }}>
+              <Box sx={{ p: 2 }}>
+                <Typography variant="subtitle2">Başarısızlık nedenleri</Typography>
+                <List dense disablePadding>
                   {stats.data.failureReasons.map((reason) => (
-                    <li key={reason.code}>
-                      {failureLabel[reason.code] ?? reason.code}: {reason.count}
-                    </li>
+                    <ListItem key={reason.code} disableGutters>
+                      <ListItemText primary={`${failureLabel[reason.code] ?? reason.code}: ${reason.count}`} />
+                    </ListItem>
                   ))}
-                </ul>
-              </div>
+                </List>
+              </Box>
             )}
-          </div>
+          </Card>
         )}
-      </div>
-    </div>
+      </Stack>
+    </>
   )
 }
 
 function TotalsRow({ totals, isAdmin }: { totals: Totals; isAdmin: boolean }) {
   const money = (value: string) => formatMoney(value, totals.currency)
   return (
-    <div className="stat-grid">
-      <div className="stat">
-        <div className="label">{isAdmin ? 'Yatırılan' : 'Giren'} ({totals.currency})</div>
-        <div className="value" style={{ color: 'var(--credit)' }}>{money(totals.totalInflow)}</div>
-      </div>
-      <div className="stat">
-        <div className="label">{isAdmin ? 'Çekilen' : 'Çıkan'}</div>
-        <div className="value" style={{ color: 'var(--debit)' }}>{money(totals.totalOutflow)}</div>
-      </div>
-      <div className="stat">
-        <div className="label">Net</div>
-        <div className="value">{money(totals.net)}</div>
-      </div>
-      <div className="stat">
-        <div className="label">Transfer hacmi</div>
-        <div className="value">{money(totals.transferVolume)}</div>
-      </div>
-      <div className="stat">
-        <div className="label">İşlem sayısı</div>
-        <div className="value">
-          {totals.transactionCount}
-          <span className="muted small" style={{ fontWeight: 500 }}> ({totals.failedCount} başarısız)</span>
-        </div>
-      </div>
-    </div>
+    <StatGrid
+      items={[
+        { label: `${isAdmin ? 'Yatırılan' : 'Giren'} (${totals.currency})`, value: money(totals.totalInflow), tone: 'success' },
+        { label: isAdmin ? 'Çekilen' : 'Çıkan', value: money(totals.totalOutflow), tone: 'error' },
+        { label: 'Net', value: money(totals.net) },
+        { label: 'Transfer hacmi', value: money(totals.transferVolume) },
+        { label: 'İşlem sayısı', value: `${totals.transactionCount} (${totals.failedCount} başarısız)` },
+      ]}
+    />
   )
 }

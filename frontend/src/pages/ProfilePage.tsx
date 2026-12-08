@@ -1,26 +1,24 @@
+import { Card, CardContent } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/endpoints'
 import { CustomerProfileForm } from '../components/CustomerProfileForm'
-import { ErrorNotice } from '../components/Notice'
+import { ErrorNotice, LoadingState } from '../components/Notice'
+import { PageHeader } from '../components/PageHeader'
 
 export function ProfilePage() {
   const profile = useQuery({ queryKey: ['profile'], queryFn: api.myProfile })
   return (
-    <div className="page">
-      <header className="page-header">
-        <div>
-          <h1>Profilim</h1>
-          <p>İletişim bilgilerinizi güncel tutun.</p>
-        </div>
-      </header>
+    <>
+      <PageHeader title="Profilim" description="İletişim bilgilerinizi güncel tutun." />
       <ErrorNotice error={profile.error} />
+      {profile.isPending && <LoadingState />}
       {profile.data && (
-        <div className="panel">
-          <div className="panel-body">
+        <Card>
+          <CardContent sx={{ p: 3 }}>
             <CustomerProfileForm customer={profile.data} />
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       )}
-    </div>
+    </>
   )
 }

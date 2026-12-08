@@ -14,7 +14,7 @@ Mimari kararlar ve elenen alternatifler [docs/MIMARI.md](docs/MIMARI.md) dosyas�
 - **İşlem geçmişi.** Hesap bazlı geçmiş. Tarih aralığı, işlem türü, durum ve tutar aralığıyla filtreleme, sayfalama ve sıralama. İşlem detayında defter kayıtları.
 - **Raporlama.** Toplam para girişi ve çıkışı, günlük, haftalık ve aylık raporlar, devreden ve kapanış bakiyeli hesap ekstresi, başarılı ve başarısız işlem istatistikleri. Gün sınırları İstanbul saatine göre çizilir.
 - **Mutabakat.** Bakiyelerin defterle, işlemlerin kendi kayıtlarıyla tutarlı olduğunu doğrulayan uç nokta ve her gece çalışan kontrol.
-- **Arayüz.** Müşteri ve yönetici rolleri için Türkçe React arayüzü.
+- **Arayüz.** Müşteri ve yönetici rolleri için Türkçe React arayüzü. Material UI üzerinde semantik renk token'larıyla kurulu, açık, koyu ve sistem görünümünü destekler.
 
 ## Teknolojiler
 
@@ -24,7 +24,7 @@ Mimari kararlar ve elenen alternatifler [docs/MIMARI.md](docs/MIMARI.md) dosyas�
 | Veritabanı | PostgreSQL 17, Flyway migration'ları |
 | API dokümanı | springdoc-openapi (Swagger UI) |
 | Test | JUnit 5, AssertJ, Testcontainers (gerçek PostgreSQL), MockMvc |
-| Arayüz | React 19, TypeScript, Vite, TanStack Query, Recharts |
+| Arayüz | React 19, TypeScript, Vite, Material UI 7, MUI X Charts ve Date Pickers, TanStack Query, Zustand |
 | Çalıştırma | Docker, Docker Compose, nginx |
 
 ## Hızlı başlangıç (Docker)
@@ -128,7 +128,7 @@ backend/
     common/           hata yönetimi, sayfalama, istek kimliği, para tipleri
     config/           uygulama ayarları, Jackson, OpenAPI
   src/main/resources/db/migration/   Flyway migration'ları
-frontend/             React arayüzü
+frontend/             React arayüzü (src/theme: renk skalaları, token'lar, açık ve koyu palet)
 docs/                 mimari doküman, API rehberi, OpenAPI çıktısı
 scripts/              örnek veri betiği
 ```

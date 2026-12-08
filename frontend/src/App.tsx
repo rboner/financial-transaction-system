@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
+import { Box, CircularProgress } from '@mui/material'
 import { useAuth } from './auth/AuthContext'
 import { AppLayout } from './components/AppLayout'
+import { LoadingState } from './components/Notice'
 import { LoginPage } from './pages/LoginPage'
 import { AccountsPage } from './pages/AccountsPage'
 import { AccountDetailPage } from './pages/AccountDetailPage'
@@ -13,11 +15,15 @@ import { ReconciliationPage } from './pages/admin/ReconciliationPage'
 
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 
-export default function App() {
+export function App() {
   const { user, loading } = useAuth()
 
   if (loading) {
-    return <div className="boot" aria-busy="true">Oturum açılıyor…</div>
+    return (
+      <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }} aria-busy="true">
+        <CircularProgress aria-label="Oturum açılıyor" />
+      </Box>
+    )
   }
   if (!user) {
     return (
@@ -36,7 +42,7 @@ export default function App() {
         <Route
           path="raporlar"
           element={
-            <Suspense fallback={<div className="page muted">Yükleniyor…</div>}>
+            <Suspense fallback={<LoadingState />}>
               <ReportsPage />
             </Suspense>
           }

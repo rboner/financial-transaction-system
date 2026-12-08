@@ -1,20 +1,33 @@
 import type { ReactNode } from 'react'
+import { Alert, Box, Typography } from '@mui/material'
 import { describeError } from '../lib/errors'
 
 export function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null
   return (
-    <div className="notice error" role="alert">
+    <Alert severity="error" sx={{ m: 2 }}>
       {describeError(error)}
-    </div>
+    </Alert>
   )
 }
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="empty">
-      <strong>{title}</strong>
-      {children}
-    </div>
+    <Box sx={{ py: 6, px: 3, textAlign: 'center' }}>
+      <Typography variant="subtitle1">{title}</Typography>
+      {children && (
+        <Box sx={{ mt: 1, color: 'text.secondary', typography: 'body2' }}>
+          {children}
+        </Box>
+      )}
+    </Box>
+  )
+}
+
+export function LoadingState() {
+  return (
+    <Typography variant="body2" sx={{ color: 'text.secondary', p: 3 }}>
+      Yükleniyor…
+    </Typography>
   )
 }

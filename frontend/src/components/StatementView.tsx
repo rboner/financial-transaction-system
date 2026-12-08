@@ -1,19 +1,22 @@
 import { useState } from 'react'
+import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
 import { daysAgoIso, formatDate, formatDateTime, formatMoney, maskedAccount, typeLabel } from '../lib/format'
+import { DateFilter } from './DateFilter'
+import { BALANCE_CELL_SX, CARRY_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from './ledgerTableStyles'
 import { ErrorNotice } from './Notice'
 import { Pagination } from './Pagination'
+import { StatGrid } from './StatGrid'
 
 const PAGE_SIZE = 50
 
-/** A passbook page: carried-over balance, every ledger line with the running balance, and the closing balance. */
+/** A passbook page: carried-over balance, every ledger line with its running balance, and the closing balance. */
 export function StatementView({ accountId, currency }: { accountId: number; currency: Currency }) {
   const [from, setFrom] = useState(daysAgoIso(29))
   const [to, setTo] = useState(daysAgoIso(0))
   const [page, setPage] = useState(0)
-
   const statement = useQuery({
     queryKey: ['statement', accountId, from, to, page],
     queryFn: () => api.statement(accountId, { from, to, page, size: PAGE_SIZE }),
@@ -22,80 +25,78 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
   })
   const data = statement.data
   const money = (value: string) => formatMoney(value, currency)
+  const lastPage = data ? (page + 1) * PAGE_SIZE >= data.entryCount : false
 
   return (
     <>
-      <div className="filters">
-        <div className="field">
-          <label htmlFor="s-from">Başlangıç</label>
-          <input id="s-from" type="date" value={from} max={to} onChange={(e) => { setFrom(e.target.value); setPage(0) }} />
-        </div>
-        <div className="field">
-          <label htmlFor="s-to">Bitiş</label>
-          <input id="s-to" type="date" value={to} min={from} onChange={(e) => { setTo(e.target.value); setPage(0) }} />
-        </div>
-      </div>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 240px))', gap: 1.5, p: 2, bgcolor: 'background.highlighted1', borderBottom: 1, borderColor: 'divider' }}>
+        <DateFilter label="Başlangıç" value={from} maxDate={to} onChange={(value) => { setFrom(value); setPage(0) }} />
+        <DateFilter label="Bitiş" value={to} minDate={from} onChange={(value) => { setTo(value); setPage(0) }} />
+      </Box>
       <ErrorNotice error={statement.error} />
       {data && (
         <>
-          <div className="stat-grid">
-            <div className="stat"><div className="label">Devreden bakiye</div><div className="value">{money(data.openingBalance)}</div></div>
-            <div className="stat"><div className="label">Toplam giren</div><div className="value">{money(data.totalCredits)}</div></div>
-            <div className="stat"><div className="label">Toplam çıkan</div><div className="value">{money(data.totalDebits)}</div></div>
-            <div className="stat"><div className="label">Kapanış bakiyesi</div><div className="value">{money(data.closingBalance)}</div></div>
-          </div>
-          <div className="table-scroll">
-            <table className="passbook">
-              <thead>
-                <tr>
-                  <th>Tarih</th>
-                  <th>İşlem</th>
-                  <th>Karşı hesap</th>
-                  <th className="num ledger-column">Çıkan</th>
-                  <th className="num">Giren</th>
-                  <th className="num ledger-column">Bakiye</th>
-                </tr>
-              </thead>
-              <tbody>
+          <StatGrid
+            items={[
+              { label: 'Devreden bakiye', value: money(data.openingBalance) },
+              { label: 'Toplam giren', value: money(data.totalCredits), tone: 'success' },
+              { label: 'Toplam çıkan', value: money(data.totalDebits), tone: 'error' },
+              { label: 'Kapanış bakiyesi', value: money(data.closingBalance) },
+            ]}
+          />
+          <TableContainer>
+            <Table size="small" sx={LEDGER_TABLE_SX}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Tarih</TableCell>
+                  <TableCell>İşlem</TableCell>
+                  <TableCell>Karşı hesap</TableCell>
+                  <TableCell sx={DEBIT_CELL_SX}>Çıkan</TableCell>
+                  <TableCell sx={CREDIT_CELL_SX}>Giren</TableCell>
+                  <TableCell sx={BALANCE_CELL_SX}>Bakiye</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {page === 0 && (
-                  <tr className="carry">
-                    <td>{formatDate(data.from)}</td>
-                    <td colSpan={4}>Devreden bakiye</td>
-                    <td className="num ledger-column">{money(data.openingBalance)}</td>
-                  </tr>
+                  <TableRow sx={CARRY_ROW_SX}>
+                    <TableCell>{formatDate(data.from)}</TableCell>
+                    <TableCell colSpan={4}>Devreden bakiye</TableCell>
+                    <TableCell sx={BALANCE_CELL_SX}>{money(data.openingBalance)}</TableCell>
+                  </TableRow>
                 )}
                 {data.lines.map((line) => (
-                  <tr key={`${line.referenceNo}-${line.direction}`} className="static">
-                    <td>{formatDateTime(line.createdAt)}</td>
-                    <td>
-                      <div>{line.description ?? typeLabel[line.type]}</div>
-                      <div className="ref">{line.referenceNo}</div>
-                    </td>
-                    <td>{maskedAccount(line.counterpartyAccountNumber)}</td>
-                    <td className="num out ledger-column">{line.direction === 'DEBIT' ? money(line.amount.replace('-', '')) : ''}</td>
-                    <td className="num in">{line.direction === 'CREDIT' ? money(line.amount) : ''}</td>
-                    <td className="num ledger-column">{money(line.balanceAfter)}</td>
-                  </tr>
+                  <TableRow key={`${line.referenceNo}-${line.direction}`}>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(line.createdAt)}</TableCell>
+                    <TableCell>
+                      <Typography variant="body2">{line.description ?? typeLabel[line.type]}</Typography>
+                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                        {line.referenceNo}
+                      </Typography>
+                    </TableCell>
+                    <TableCell>{maskedAccount(line.counterpartyAccountNumber)}</TableCell>
+                    <TableCell sx={DEBIT_CELL_SX}>{line.direction === 'DEBIT' && money(line.amount.replace('-', ''))}</TableCell>
+                    <TableCell sx={CREDIT_CELL_SX}>{line.direction === 'CREDIT' && money(line.amount)}</TableCell>
+                    <TableCell sx={BALANCE_CELL_SX}>{money(line.balanceAfter)}</TableCell>
+                  </TableRow>
                 ))}
-                {(page + 1) * PAGE_SIZE >= data.entryCount && (
-                  <tr className="carry">
-                    <td>{formatDate(data.to)}</td>
-                    <td colSpan={4}>
+                {lastPage && (
+                  <TableRow sx={CARRY_ROW_SX}>
+                    <TableCell>{formatDate(data.to)}</TableCell>
+                    <TableCell colSpan={4}>
                       Kapanış bakiyesi
-                      {data.failedAttempts > 0 && <span className="muted small">, dönemde {data.failedAttempts} başarısız deneme bakiyeyi etkilemedi</span>}
-                    </td>
-                    <td className="num ledger-column">{money(data.closingBalance)}</td>
-                  </tr>
+                      {data.failedAttempts > 0 && (
+                        <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontWeight: 'regular' }}>
+                          , dönemde {data.failedAttempts} başarısız deneme bakiyeyi etkilemedi
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell sx={BALANCE_CELL_SX}>{money(data.closingBalance)}</TableCell>
+                  </TableRow>
                 )}
-              </tbody>
-            </table>
-          </div>
-          <Pagination
-            page={page}
-            totalPages={Math.ceil(data.entryCount / PAGE_SIZE)}
-            totalElements={data.entryCount}
-            onChange={setPage}
-          />
+              </TableBody>
+            </Table>
+          </TableContainer>
+          <Pagination page={page} size={PAGE_SIZE} totalElements={data.entryCount} onPageChange={setPage} />
         </>
       )}
     </>

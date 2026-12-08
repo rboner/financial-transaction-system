@@ -1,9 +1,13 @@
-import { Link, useParams } from 'react-router'
+import { Link as RouterLink, useParams } from 'react-router'
+import { Box, Card, CardContent, CardHeader, Link, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
+import BackIcon from '@material-symbols/svg-400/rounded/arrow_back.svg?react'
 import { api } from '../../api/endpoints'
 import { AccountList, OpenAccountButton } from '../../components/AccountList'
 import { CustomerProfileForm } from '../../components/CustomerProfileForm'
-import { ErrorNotice } from '../../components/Notice'
+import { Icon } from '../../components/Icon'
+import { ErrorNotice, LoadingState } from '../../components/Notice'
+import { PageHeader } from '../../components/PageHeader'
 
 export function CustomerDetailPage() {
   const customerId = Number(useParams().customerId)
@@ -11,31 +15,43 @@ export function CustomerDetailPage() {
   const accounts = useQuery({ queryKey: ['accounts', customerId], queryFn: () => api.accounts(customerId) })
 
   return (
-    <div className="page">
-      <Link className="back-link" to="/musteriler">Müşteriler</Link>
+    <>
+      <Link
+        component={RouterLink}
+        to="/musteriler"
+        underline="hover"
+        variant="body2"
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 2, color: 'text.secondary' }}
+      >
+        <Icon symbol={BackIcon} fontSize="small" />
+        Müşteriler
+      </Link>
       <ErrorNotice error={customer.error} />
+      {customer.isPending && <LoadingState />}
       {customer.data && (
-        <div className="stack">
-          <header className="page-header" style={{ marginBottom: 0 }}>
-            <div>
-              <h1>{customer.data.firstName} {customer.data.lastName}</h1>
-              <p>{customer.data.email}</p>
-            </div>
-            <OpenAccountButton customerId={customerId} />
-          </header>
-          <section className="stack" aria-labelledby="accounts-title">
-            <h2 id="accounts-title">Hesaplar</h2>
-            <ErrorNotice error={accounts.error} />
-            {accounts.data && <AccountList accounts={accounts.data} />}
-          </section>
-          <section className="panel" aria-labelledby="profile-title">
-            <div className="panel-header"><h2 id="profile-title">Müşteri bilgileri</h2></div>
-            <div className="panel-body">
-              <CustomerProfileForm key={customer.data.updatedAt} customer={customer.data} />
-            </div>
-          </section>
-        </div>
+        <>
+          <PageHeader
+            title={`${customer.data.firstName} ${customer.data.lastName}`}
+            description={customer.data.email}
+            actions={<OpenAccountButton customerId={customerId} />}
+          />
+          <Stack spacing={3}>
+            <Box component="section" aria-labelledby="accounts-title">
+              <Typography id="accounts-title" variant="subtitle1" component="h2" sx={{ mb: 1.5 }}>
+                Hesaplar
+              </Typography>
+              <ErrorNotice error={accounts.error} />
+              {accounts.data && <AccountList accounts={accounts.data} />}
+            </Box>
+            <Card component="section">
+              <CardHeader title="Müşteri bilgileri" slotProps={{ title: { variant: 'subtitle1', component: 'h2' } }} />
+              <CardContent sx={{ pt: 0 }}>
+                <CustomerProfileForm key={customer.data.updatedAt} customer={customer.data} />
+              </CardContent>
+            </Card>
+          </Stack>
+        </>
       )}
-    </div>
+    </>
   )
 }
