@@ -70,16 +70,16 @@ public class MoneyMovementService {
         Account account = findAccount(request.accountId());
         accountAccess.requireOperable(user, account);
         Account cash = cashAccount(account.getCurrency());
-        return execute(user, idempotencyKey, new MovementCommand(TransactionType.DEPOSIT, cash.getId(),
-                account.getId(), request.amount(), clean(request.description())));
+        return execute(user, idempotencyKey,
+                MovementCommand.deposit(cash.getId(), account.getId(), request.amount(), clean(request.description())));
     }
 
     public MovementOutcome withdraw(CurrentUser user, String idempotencyKey, WithdrawalRequest request) {
         Account account = findAccount(request.accountId());
         accountAccess.requireOperable(user, account);
         Account cash = cashAccount(account.getCurrency());
-        return execute(user, idempotencyKey, new MovementCommand(TransactionType.WITHDRAWAL, account.getId(),
-                cash.getId(), request.amount(), clean(request.description())));
+        return execute(user, idempotencyKey,
+                MovementCommand.withdrawal(account.getId(), cash.getId(), request.amount(), clean(request.description())));
     }
 
     public MovementOutcome transfer(CurrentUser user, String idempotencyKey, TransferRequest request) {
@@ -91,8 +91,8 @@ public class MoneyMovementService {
         if (source.getId().equals(target.getId())) {
             throw new ApiException(ErrorCode.SAME_ACCOUNT);
         }
-        return execute(user, idempotencyKey, new MovementCommand(TransactionType.TRANSFER, source.getId(),
-                target.getId(), request.amount(), clean(request.description())));
+        return execute(user, idempotencyKey,
+                MovementCommand.transfer(source.getId(), target.getId(), request.amount(), clean(request.description())));
     }
 
     private MovementOutcome execute(CurrentUser user, String idempotencyKey, MovementCommand command) {

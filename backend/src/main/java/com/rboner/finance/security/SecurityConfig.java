@@ -2,7 +2,7 @@ package com.rboner.finance.security;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.rboner.finance.common.error.ErrorCode;
-import com.rboner.finance.common.error.GlobalExceptionHandler;
+import com.rboner.finance.common.error.ProblemFactory;
 import com.rboner.finance.config.AppProperties;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -39,7 +39,8 @@ public class SecurityConfig {
     private static final int MIN_SECRET_BYTES = 32;
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper, ProblemFactory problems)
+            throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -53,14 +54,14 @@ public class SecurityConfig {
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleClaimConverter()))
                         .authenticationEntryPoint((request, response, ex) ->
-                                writeProblem(response, jsonMapper, ErrorCode.UNAUTHORIZED))
+                                writeProblem(response, jsonMapper, problems, ErrorCode.UNAUTHORIZED))
                         .accessDeniedHandler((request, response, ex) ->
-                                writeProblem(response, jsonMapper, ErrorCode.FORBIDDEN)))
+                                writeProblem(response, jsonMapper, problems, ErrorCode.FORBIDDEN)))
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint((request, response, ex) ->
-                                writeProblem(response, jsonMapper, ErrorCode.UNAUTHORIZED))
+                                writeProblem(response, jsonMapper, problems, ErrorCode.UNAUTHORIZED))
                         .accessDeniedHandler((request, response, ex) ->
-                                writeProblem(response, jsonMapper, ErrorCode.FORBIDDEN)));
+                                writeProblem(response, jsonMapper, problems, ErrorCode.FORBIDDEN)));
         return http.build();
     }
 
@@ -108,9 +109,9 @@ public class SecurityConfig {
         return new SecretKeySpec(secret, "HmacSHA256");
     }
 
-    private static void writeProblem(HttpServletResponse response, JsonMapper jsonMapper, ErrorCode code)
-            throws IOException {
-        ProblemDetail problem = GlobalExceptionHandler.problem(code, code.defaultMessage());
+    private static void writeProblem(HttpServletResponse response, JsonMapper jsonMapper, ProblemFactory problems,
+                                     ErrorCode code) throws IOException {
+        ProblemDetail problem = problems.create(code);
         response.setStatus(code.status().value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         jsonMapper.writeValue(response.getOutputStream(), problem);

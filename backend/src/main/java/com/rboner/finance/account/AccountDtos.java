@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Arrays;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class AccountDtos {
@@ -33,6 +33,8 @@ public final class AccountDtos {
     public record AccountLookupResponse(String accountNumber, String ownerName, CurrencyCode currency,
                                         boolean active) {
 
+        private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+
         static AccountLookupResponse from(AccountOwnerView view) {
             return new AccountLookupResponse(view.accountNumber(),
                     mask(view.firstName()) + " " + mask(view.lastName()),
@@ -44,7 +46,7 @@ public final class AccountDtos {
          * not enough to harvest names by guessing account numbers.
          */
         static String mask(String name) {
-            return Arrays.stream(name.trim().split("\\s+"))
+            return WHITESPACE.splitAsStream(name.trim())
                     .map(part -> part.length() <= 2
                             ? part.charAt(0) + "*"
                             : part.substring(0, 2) + "*".repeat(part.length() - 2))

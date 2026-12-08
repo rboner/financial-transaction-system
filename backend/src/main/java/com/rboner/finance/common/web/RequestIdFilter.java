@@ -28,12 +28,9 @@ public class RequestIdFilter extends OncePerRequestFilter {
         String requestId = incoming != null && SAFE_REQUEST_ID.matcher(incoming).matches()
                 ? incoming
                 : UUID.randomUUID().toString();
-        MDC.put(MDC_KEY, requestId);
         response.setHeader(HEADER, requestId);
-        try {
+        try (MDC.MDCCloseable ignored = MDC.putCloseable(MDC_KEY, requestId)) {
             chain.doFilter(request, response);
-        } finally {
-            MDC.remove(MDC_KEY);
         }
     }
 }

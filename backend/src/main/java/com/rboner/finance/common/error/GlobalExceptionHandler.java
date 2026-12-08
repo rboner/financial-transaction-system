@@ -1,13 +1,11 @@
 package com.rboner.finance.common.error;
 
-import com.rboner.finance.common.web.RequestIdFilter;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.data.core.PropertyReferenceException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -28,6 +26,12 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final ProblemFactory problems;
+
+    public GlobalExceptionHandler(ProblemFactory problems) {
+        this.problems = problems;
+    }
+
     @ExceptionHandler(ApiException.class)
     ProblemDetail handleApi(ApiException ex) {
         if (ex.code().status().is5xxServerError()) {
@@ -35,7 +39,7 @@ public class GlobalExceptionHandler {
         } else {
             log.info("Request rejected with {}: {}", ex.code(), ex.getMessage());
         }
-        ProblemDetail problem = problem(ex.code(), ex.getMessage());
+        ProblemDetail problem = problems.create(ex.code(), ex.getMessage());
         ex.details().forEach(problem::setProperty);
         return problem;
     }
@@ -63,65 +67,45 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class,
             PropertyReferenceException.class})
     ProblemDetail handleBadParameter(Exception ex) {
-        return problem(ErrorCode.VALIDATION_FAILED, ex.getMessage());
+        return problems.create(ErrorCode.VALIDATION_FAILED, ex.getMessage());
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
     ProblemDetail handleMissingHeader(MissingRequestHeaderException ex) {
         if ("Idempotency-Key".equalsIgnoreCase(ex.getHeaderName())) {
-            return problem(ErrorCode.IDEMPOTENCY_KEY_MISSING, ErrorCode.IDEMPOTENCY_KEY_MISSING.defaultMessage());
+            return problems.create(ErrorCode.IDEMPOTENCY_KEY_MISSING);
         }
-        return problem(ErrorCode.VALIDATION_FAILED, ex.getMessage());
+        return problems.create(ErrorCode.VALIDATION_FAILED, ex.getMessage());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ProblemDetail handleUnreadable(HttpMessageNotReadableException ex) {
-        return problem(ErrorCode.MALFORMED_REQUEST, ErrorCode.MALFORMED_REQUEST.defaultMessage());
+        return problems.create(ErrorCode.MALFORMED_REQUEST);
     }
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
-        return problem(ErrorCode.CONCURRENT_MODIFICATION, ErrorCode.CONCURRENT_MODIFICATION.defaultMessage());
+        return problems.create(ErrorCode.CONCURRENT_MODIFICATION);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     ProblemDetail handleNoResource(NoResourceFoundException ex) {
-        ProblemDetail problem = ProblemDetail.forStatus(404);
-        problem.setDetail("No endpoint " + ex.getResourcePath());
-        return withMetadata(problem, "NOT_FOUND");
+        return problems.create(HttpStatus.NOT_FOUND, "NOT_FOUND", "No endpoint " + ex.getResourcePath());
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     ProblemDetail handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
-        ProblemDetail problem = ProblemDetail.forStatus(405);
-        problem.setDetail(ex.getMessage());
-        return withMetadata(problem, "METHOD_NOT_ALLOWED");
+        return problems.create(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception ex) {
         log.error("Unexpected error", ex);
-        return problem(ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.defaultMessage());
+        return problems.create(ErrorCode.INTERNAL_ERROR);
     }
 
-    public static ProblemDetail problem(ErrorCode code, String detail) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(code.status(), detail);
-        return withMetadata(problem, code.name());
-    }
-
-    private static ProblemDetail withMetadata(ProblemDetail problem, String code) {
-        problem.setTitle(code);
-        problem.setProperty("code", code);
-        problem.setProperty("timestamp", Instant.now());
-        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
-        if (requestId != null) {
-            problem.setProperty("requestId", requestId);
-        }
-        return problem;
-    }
-
-    private static ProblemDetail validationProblem(List<Map<String, String>> errors) {
-        ProblemDetail problem = problem(ErrorCode.VALIDATION_FAILED, ErrorCode.VALIDATION_FAILED.defaultMessage());
+    private ProblemDetail validationProblem(List<Map<String, String>> errors) {
+        ProblemDetail problem = problems.create(ErrorCode.VALIDATION_FAILED);
         problem.setProperty("errors", errors);
         return problem;
     }
