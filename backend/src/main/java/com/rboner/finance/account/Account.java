@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "accounts")
@@ -60,11 +61,11 @@ public class Account {
     public static Account openForCustomer(String accountNumber, Long customerId, String name, CurrencyCode currency,
                                           Instant now) {
         Account account = new Account();
-        account.accountNumber = accountNumber;
-        account.customerId = customerId;
+        account.accountNumber = Objects.requireNonNull(accountNumber, "accountNumber");
+        account.customerId = Objects.requireNonNull(customerId, "customerId");
         account.type = AccountType.CUSTOMER;
-        account.name = name;
-        account.currency = currency;
+        account.name = Objects.requireNonNull(name, "name");
+        account.currency = Objects.requireNonNull(currency, "currency");
         account.balance = BigDecimal.ZERO.setScale(2);
         account.status = AccountStatus.ACTIVE;
         account.createdAt = now;
@@ -80,11 +81,19 @@ public class Account {
         return type == AccountType.SYSTEM;
     }
 
+    private static BigDecimal requirePositive(BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be positive: " + amount);
+        }
+        return amount;
+    }
+
     public boolean canCover(BigDecimal amount) {
         return balance.compareTo(amount) >= 0;
     }
 
     public void withdraw(BigDecimal amount, Instant now) {
+        requirePositive(amount);
         if (!canCover(amount)) {
             throw new IllegalStateException("Account " + accountNumber + " cannot cover " + amount);
         }
@@ -93,12 +102,12 @@ public class Account {
     }
 
     public void deposit(BigDecimal amount, Instant now) {
-        balance = balance.add(amount);
+        balance = balance.add(requirePositive(amount));
         updatedAt = now;
     }
 
     public void changeStatus(AccountStatus newStatus, Instant now) {
-        status = newStatus;
+        status = Objects.requireNonNull(newStatus, "newStatus");
         updatedAt = now;
     }
 

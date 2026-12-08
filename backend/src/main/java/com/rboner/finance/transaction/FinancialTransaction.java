@@ -17,6 +17,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.Persistable;
 
@@ -89,8 +90,7 @@ class FinancialTransaction implements Persistable<UUID> {
     }
 
     static FinancialTransaction pending(UUID id, String referenceNo, MovementCommand command, Account source,
-                                        Account target, String idempotencyKey, String requestHash,
-                                        Long initiatedBy, Instant now) {
+                                        Account target, IdempotentRequest request, Instant now) {
         FinancialTransaction tx = new FinancialTransaction();
         tx.id = id;
         tx.referenceNo = referenceNo;
@@ -101,9 +101,9 @@ class FinancialTransaction implements Persistable<UUID> {
         tx.sourceAccount = source;
         tx.targetAccount = target;
         tx.description = command.description();
-        tx.idempotencyKey = idempotencyKey;
-        tx.requestHash = requestHash;
-        tx.initiatedBy = initiatedBy;
+        tx.idempotencyKey = request.key();
+        tx.requestHash = request.fingerprint();
+        tx.initiatedBy = request.userId();
         tx.createdAt = now;
         return tx;
     }
@@ -115,6 +115,7 @@ class FinancialTransaction implements Persistable<UUID> {
     }
 
     void markFailed(ErrorCode code, String reason, Instant now) {
+        Objects.requireNonNull(code, "code");
         requirePending();
         status = TransactionStatus.FAILED;
         failureCode = code;

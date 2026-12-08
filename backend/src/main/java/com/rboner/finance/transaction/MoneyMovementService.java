@@ -96,31 +96,32 @@ public class MoneyMovementService {
     }
 
     private MovementOutcome execute(CurrentUser user, String idempotencyKey, MovementCommand command) {
-        String fingerprint = RequestFingerprint.of(command);
-        Optional<FinancialTransaction> previous =
-                transactions.findByInitiatedByAndIdempotencyKey(user.userId(), idempotencyKey);
+        IdempotentRequest request = new IdempotentRequest(user.userId(), idempotencyKey, RequestFingerprint.of(command));
+        Optional<FinancialTransaction> previous = findPrevious(request);
         if (previous.isPresent()) {
-            return replay(previous.get(), fingerprint);
+            return replay(previous.get(), request);
         }
 
         UUID transactionId;
         try {
-            transactionId = transactionTemplate.execute(status ->
-                    registerPending(user, idempotencyKey, fingerprint, command));
+            transactionId = transactionTemplate.execute(status -> registerPending(request, command));
         } catch (DataIntegrityViolationException concurrentDuplicate) {
-            return transactions.findByInitiatedByAndIdempotencyKey(user.userId(), idempotencyKey)
-                    .map(existing -> replay(existing, fingerprint))
+            return findPrevious(request)
+                    .map(existing -> replay(existing, request))
                     .orElseThrow(() -> concurrentDuplicate);
         }
         return post(transactionId);
     }
 
-    private UUID registerPending(CurrentUser user, String idempotencyKey, String fingerprint,
-                                 MovementCommand command) {
+    private Optional<FinancialTransaction> findPrevious(IdempotentRequest request) {
+        return transactions.findByInitiatedByAndIdempotencyKey(request.userId(), request.key());
+    }
+
+    private UUID registerPending(IdempotentRequest request, MovementCommand command) {
         Account source = accounts.getReferenceById(command.sourceAccountId());
         Account target = accounts.getReferenceById(command.targetAccountId());
         FinancialTransaction tx = FinancialTransaction.pending(UuidV7.generate(), nextReferenceNo(), command,
-                source, target, idempotencyKey, fingerprint, user.userId(), clock.instant());
+                source, target, request, clock.instant());
         transactions.saveAndFlush(tx);
         return tx.getId();
     }
@@ -142,8 +143,8 @@ public class MoneyMovementService {
         return outcome(result, false);
     }
 
-    private MovementOutcome replay(FinancialTransaction existing, String fingerprint) {
-        if (!existing.getRequestHash().equals(fingerprint)) {
+    private MovementOutcome replay(FinancialTransaction existing, IdempotentRequest request) {
+        if (!request.matches(existing)) {
             throw new ApiException(ErrorCode.IDEMPOTENCY_KEY_REUSED);
         }
         if (existing.isPending()) {

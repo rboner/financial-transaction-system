@@ -25,6 +25,16 @@ class AccountTest {
     }
 
     @Test
+    void depositsAndWithdrawalsRejectNonPositiveAmounts() {
+        Account account = Account.openForCustomer("1000000001", 1L, "Main", CurrencyCode.TRY, NOW);
+
+        assertThatThrownBy(() -> account.deposit(new BigDecimal("-5.00"), NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> account.deposit(BigDecimal.ZERO, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> account.withdraw(new BigDecimal("-5.00"), NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(account.getBalance()).isEqualByComparingTo("0");
+    }
+
+    @Test
     void newAccountsAreActiveWithAZeroBalance() {
         Account account = Account.openForCustomer("1000000001", 1L, "Main", CurrencyCode.EUR, NOW);
 

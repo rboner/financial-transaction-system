@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.util.Objects;
 
 @Entity
 @Table(name = "customers")
@@ -41,21 +42,22 @@ public class Customer {
     protected Customer() {
     }
 
-    public Customer(String firstName, String lastName, String email, String phone, Instant now) {
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.email = email;
-        this.phone = phone;
-        this.createdAt = now;
+    public Customer(CustomerProfile profile, Instant now) {
+        apply(profile);
+        this.createdAt = Objects.requireNonNull(now);
         this.updatedAt = now;
     }
 
-    public void updateProfile(String firstName, String lastName, String email, String phone, Instant now) {
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.email = email;
-        this.phone = phone;
-        this.updatedAt = now;
+    public void updateProfile(CustomerProfile profile, Instant now) {
+        apply(profile);
+        this.updatedAt = Objects.requireNonNull(now);
+    }
+
+    private void apply(CustomerProfile profile) {
+        this.firstName = profile.firstName();
+        this.lastName = profile.lastName();
+        this.email = profile.email();
+        this.phone = profile.phone();
     }
 
     public String fullName() {

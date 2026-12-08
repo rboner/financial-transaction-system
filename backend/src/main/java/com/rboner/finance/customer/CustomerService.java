@@ -45,16 +45,15 @@ public class CustomerService {
     @Transactional
     public CustomerResponse create(CurrentUser actor, CreateCustomerRequest request) {
         accessPolicy.requireAdmin(actor);
-        String email = normalizeEmail(request.email());
-        if (customers.existsByEmailIgnoreCase(email)) {
+        CustomerProfile profile = CustomerProfile.from(request);
+        if (customers.existsByEmailIgnoreCase(profile.email())) {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         if (users.existsByUsernameIgnoreCase(request.username())) {
             throw new ApiException(ErrorCode.USERNAME_ALREADY_EXISTS);
         }
         Instant now = clock.instant();
-        Customer customer = customers.save(new Customer(request.firstName().trim(), request.lastName().trim(),
-                email, blankToNull(request.phone()), now));
+        Customer customer = customers.save(new Customer(profile, now));
         users.save(AppUser.customer(request.username(), passwordEncoder.encode(request.password()),
                 customer.getId(), now));
         log.info("Customer {} created by user {}", customer.getId(), actor.userId());
@@ -65,12 +64,11 @@ public class CustomerService {
     public CustomerResponse update(CurrentUser actor, Long customerId, UpdateCustomerRequest request) {
         accessPolicy.requireCustomerAccess(actor, customerId);
         Customer customer = findCustomer(customerId);
-        String email = normalizeEmail(request.email());
-        if (customers.existsByEmailIgnoreCaseAndIdNot(email, customerId)) {
+        CustomerProfile profile = CustomerProfile.from(request);
+        if (customers.existsByEmailIgnoreCaseAndIdNot(profile.email(), customerId)) {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
-        customer.updateProfile(request.firstName().trim(), request.lastName().trim(), email,
-                blankToNull(request.phone()), clock.instant());
+        customer.updateProfile(profile, clock.instant());
         return CustomerResponse.from(customer);
     }
 
@@ -100,13 +98,5 @@ public class CustomerService {
     private Customer findCustomer(Long customerId) {
         return customers.findById(customerId)
                 .orElseThrow(() -> ApiException.notFound(ErrorCode.CUSTOMER_NOT_FOUND, customerId));
-    }
-
-    private static String normalizeEmail(String email) {
-        return email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    private static String blankToNull(String value) {
-        return StringUtils.hasText(value) ? value.trim() : null;
     }
 }

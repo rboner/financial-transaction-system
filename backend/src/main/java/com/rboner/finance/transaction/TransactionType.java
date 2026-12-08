@@ -5,23 +5,23 @@ package com.rboner.finance.transaction;
  * customer accounts. The posting logic asks the type which side is the cash account instead of comparing constants.
  */
 public enum TransactionType {
-    DEPOSIT(true, false),
-    WITHDRAWAL(false, true),
-    TRANSFER(false, false);
+    DEPOSIT(CashSide.SOURCE),
+    WITHDRAWAL(CashSide.TARGET),
+    TRANSFER(CashSide.NONE);
 
-    private final boolean sourceIsCash;
-    private final boolean targetIsCash;
+    private enum CashSide { SOURCE, TARGET, NONE }
 
-    TransactionType(boolean sourceIsCash, boolean targetIsCash) {
-        this.sourceIsCash = sourceIsCash;
-        this.targetIsCash = targetIsCash;
+    private final CashSide cashSide;
+
+    TransactionType(CashSide cashSide) {
+        this.cashSide = cashSide;
     }
 
     boolean sourceIsCash() {
-        return sourceIsCash;
+        return cashSide == CashSide.SOURCE;
     }
 
     boolean targetIsCash() {
-        return targetIsCash;
+        return cashSide == CashSide.TARGET;
     }
 }

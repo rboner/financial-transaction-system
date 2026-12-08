@@ -11,6 +11,10 @@ public record AppProperties(Security security, Transactions transactions, Report
 
     public record Security(String jwtSecret, Duration tokenTtl, BootstrapAdmin bootstrapAdmin,
                            List<String> corsAllowedOrigins) {
+
+        public Security {
+            corsAllowedOrigins = List.copyOf(corsAllowedOrigins);
+        }
     }
 
     public record BootstrapAdmin(String username, String password) {
