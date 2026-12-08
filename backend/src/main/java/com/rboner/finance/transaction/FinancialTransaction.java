@@ -203,4 +203,10 @@ public class FinancialTransaction implements Persistable<UUID> {
     public Instant getCompletedAt() {
         return completedAt;
     }
+
+    @Override
+    public String toString() {
+        return "Transaction[" + referenceNo + ", " + type + ", " + status + ", " + amount + " " + currency
+                + (failureCode == null ? "" : ", " + failureCode) + "]";
+    }
 }

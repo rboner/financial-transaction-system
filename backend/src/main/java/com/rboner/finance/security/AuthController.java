@@ -40,6 +40,12 @@ public class AuthController {
 
     public record LoginRequest(@NotBlank @Size(max = 50) String username,
                                @NotBlank @Size(max = 100) String password) {
+
+        /** The generated record toString would print the password if the request were ever logged. */
+        @Override
+        public String toString() {
+            return "LoginRequest[username=" + username + ", password=***]";
+        }
     }
 
     public record LoginResponse(String accessToken, Instant expiresAt, MeResponse user) {

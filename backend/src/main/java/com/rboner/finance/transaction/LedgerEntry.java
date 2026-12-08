@@ -96,4 +96,10 @@ public class LedgerEntry {
     public Instant getCreatedAt() {
         return createdAt;
     }
+
+    /** The transaction and account are lazy, so only this entry's own columns are printed. */
+    @Override
+    public String toString() {
+        return "LedgerEntry[" + id + ", " + direction + ", " + amount + ", balanceAfter=" + balanceAfter + "]";
+    }
 }

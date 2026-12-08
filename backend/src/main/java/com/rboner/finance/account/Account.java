@@ -141,4 +141,9 @@ public class Account {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    @Override
+    public String toString() {
+        return "Account[" + accountNumber + ", " + type + ", " + currency + ", " + status + ", balance=" + balance + "]";
+    }
 }

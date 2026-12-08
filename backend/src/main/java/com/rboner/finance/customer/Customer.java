@@ -89,4 +89,10 @@ public class Customer {
     public Instant getUpdatedAt() {
         return updatedAt;
     }
+
+    /** Names, email and phone are personal data and stay out of logs. */
+    @Override
+    public String toString() {
+        return "Customer[" + id + "]";
+    }
 }

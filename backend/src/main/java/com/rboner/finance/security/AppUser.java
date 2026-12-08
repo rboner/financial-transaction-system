@@ -72,4 +72,10 @@ public class AppUser {
     public Long getCustomerId() {
         return customerId;
     }
+
+    /** The password hash never appears in logs. */
+    @Override
+    public String toString() {
+        return "AppUser[" + id + ", " + username + ", " + role + "]";
+    }
 }

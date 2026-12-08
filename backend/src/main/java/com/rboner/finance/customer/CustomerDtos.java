@@ -21,6 +21,12 @@ public final class CustomerDtos {
             @Pattern(regexp = PHONE_PATTERN) String phone,
             @NotBlank @Pattern(regexp = USERNAME_PATTERN) String username,
             @NotBlank @Size(min = 8, max = 100) String password) {
+
+        /** Keeps the password and personal data out of anything that logs the request. */
+        @Override
+        public String toString() {
+            return "CreateCustomerRequest[username=" + username + ", password=***]";
+        }
     }
 
     public record UpdateCustomerRequest(
