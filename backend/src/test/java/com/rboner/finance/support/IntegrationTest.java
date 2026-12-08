@@ -1,6 +1,7 @@
 package com.rboner.finance.support;
 
 import com.rboner.finance.TestcontainersConfiguration;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -14,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, TestData.class})
+@Import({TestcontainersConfiguration.class, TestClockConfiguration.class, TestData.class})
 public abstract class IntegrationTest {
 
     @Autowired
@@ -22,4 +23,12 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected JdbcClient jdbc;
+
+    @Autowired
+    protected MutableClock clock;
+
+    @AfterEach
+    void resetClock() {
+        clock.reset();
+    }
 }
