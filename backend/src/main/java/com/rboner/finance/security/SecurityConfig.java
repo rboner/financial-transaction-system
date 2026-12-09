@@ -98,7 +98,7 @@ class SecurityConfig {
     /**
      * Health and metrics scrapers carry no token, so requests reaching the separate management port, which is only
      * published inside the deployment network, need none. If that port is unset or equals the API port, nothing
-     * matches and every request needs a token.
+     * matches: health and info stay open through the path rule above, and metrics need a token.
      */
     private static RequestMatcher managementPort(Environment environment) {
         int management = environment.getProperty("management.server.port", Integer.class, -1);

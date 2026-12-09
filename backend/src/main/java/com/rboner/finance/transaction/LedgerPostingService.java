@@ -80,11 +80,14 @@ class LedgerPostingService {
     }
 
     /**
-     * Customer accounts are locked with SELECT ... FOR UPDATE, always in ascending id order, so two opposite
-     * transfers between the same accounts wait for each other instead of deadlocking. System cash accounts are
-     * read without a lock: every deposit and withdrawal touches them, and locking them would serialize all
-     * traffic of a currency on one row. Their balance is derived from the ledger instead of being updated here. The lock is taken by the first read
-     * of the row in this transaction, so the balance we validate is the one we update.
+     * Customer accounts are locked with PESSIMISTIC_WRITE, which Hibernate renders on PostgreSQL as
+     * SELECT ... FOR NO KEY UPDATE, always in ascending id order, so two opposite transfers between the same accounts
+     * wait for each other instead of deadlocking. This lock does not conflict with the FOR KEY SHARE locks that
+     * foreign-key checks take when a movement is registered, so registration never waits on a posting's account locks.
+     * The lock is taken by the first read of the row in this transaction, so the balance we validate is the one we
+     * update. System cash accounts are read without a lock: every deposit and withdrawal touches them, and locking
+     * them would serialize all traffic of a currency on one row. Their balance is derived from the ledger instead of
+     * being updated here.
      */
     private Account lockUnlessCash(Long accountId, boolean systemCash) {
         return (systemCash ? accounts.findById(accountId) : accounts.findByIdForUpdate(accountId))

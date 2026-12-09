@@ -18,7 +18,8 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     Optional<Account> findByTypeAndCurrency(AccountType type, CurrencyCode currency);
 
     /**
-     * SELECT ... FOR UPDATE. Callers that lock more than one account must lock them in ascending id order.
+     * SELECT ... FOR NO KEY UPDATE on PostgreSQL (PESSIMISTIC_WRITE). Callers that lock more than one account must
+     * lock them in ascending id order.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Account a where a.id = :id")

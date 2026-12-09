@@ -12,7 +12,7 @@ Tarayıcı ──► nginx (arayüz + /api proxy) ──► Spring Boot ──�
                     controller ── service ── repository
 ```
 
-Kod özellik bazında paketlenmiştir: `customer`, `account`, `transaction`, `report`, `reconciliation`, `security`. Her paketin içinde controller, service, repository ve DTO'lar birlikte durur. Bağımlılık tek yönlüdür: `transaction` paketi `account` paketini kullanır, `account` paketi `customer` paketini kullanır, tersi yoktur.
+Kod özellik bazında paketlenmiştir: `customer`, `account`, `transaction`, `report`, `reconciliation`, `audit`, `security`. Her paketin içinde controller, service, repository ve DTO'lar birlikte durur. Bağımlılık tek yönlüdür: `transaction` paketi `account` paketini kullanır, `account` paketi `customer` paketini kullanır, tersi yoktur.
 
 - **Controller** yalnızca HTTP ile ilgilenir: parametre okuma, doğrulama, durum kodu.
 - **Service** iş kuralını ve transaction sınırını taşır.
@@ -54,7 +54,7 @@ istek + Idempotency-Key
    ├─ 2. İşlemi PENDING olarak yaz, commit et          (kısa transaction)
    │
    └─ 3. Kayıt transaction'ı                            (tek ACID transaction)
-          - işlem satırını kilitle (FOR UPDATE)
+          - işlem satırını kilitle (FOR NO KEY UPDATE)
           - müşteri hesaplarını artan id sırasıyla kilitle
           - kuralları denetle: limit, aktiflik, para birimi, bakiye
           - reddedildiyse: hiçbir bakiyeye dokunmadan durumu FAILED yap
@@ -70,9 +70,9 @@ istek + Idempotency-Key
 
 ## 4. Eşzamanlılık ve kilitleme
 
-**Seçilen yol: sıralı kötümser kilit.** Kayıt transaction'ı müşteri hesaplarını `SELECT ... FOR UPDATE` ile kilitler, her zaman küçük id'den büyüğe doğru. A'dan B'ye ve B'den A'ya aynı anda yapılan iki transfer aynı sırayla kilit ister, biri diğerini bekler, kilitlenme (deadlock) oluşmaz. Bakiye kontrolü kilit alındıktan sonra yapılır, yani kontrol edilen bakiye güncellenen bakiyedir. Aynı hesaptan aynı anda gelen iki çekim bakiyeyi eksiye düşüremez.
+**Seçilen yol: sıralı kötümser kilit.** Kayıt transaction'ı müşteri hesaplarını Hibernate'in PESSIMISTIC_WRITE kilidiyle kilitler, her zaman küçük id'den büyüğe doğru. Hibernate bu kilidi PostgreSQL'de `SELECT ... FOR NO KEY UPDATE` olarak yazar. A'dan B'ye ve B'den A'ya aynı anda yapılan iki transfer aynı sırayla kilit ister, biri diğerini bekler, kilitlenme (deadlock) oluşmaz. Bu kilit, işlem ve defter kaydı eklenirken yabancı anahtar denetiminin aldığı `FOR KEY SHARE` kilidiyle çakışmaz. Bu yüzden yeni bir işlemin kaydı, süren bir kayıt transaction'ının hesap kilitlerini beklemez. Bakiye kontrolü kilit alındıktan sonra yapılır, yani kontrol edilen bakiye güncellenen bakiyedir. Aynı hesaptan aynı anda gelen iki çekim bakiyeyi eksiye düşüremez.
 
-**Kilidi ilk okumada almak.** Hesap önce kilitsiz okunup sonra kilitlenseydi, Hibernate kalıcılık bağlamındaki eski bakiyeyi kullanabilirdi. Bu yüzden müşteri hesabı transaction içinde ilk kez doğrudan `FOR UPDATE` ile okunur. Hangi tarafın kasa hesabı olduğu işlem türünden bilinir, ayrıca okumaya gerek yoktur.
+**Kilidi ilk okumada almak.** Hesap önce kilitsiz okunup sonra kilitlenseydi, Hibernate kalıcılık bağlamındaki eski bakiyeyi kullanabilirdi. Bu yüzden müşteri hesabı transaction içinde ilk kez doğrudan kilitli (`FOR NO KEY UPDATE`) okunur. Hangi tarafın kasa hesabı olduğu işlem türünden bilinir, ayrıca okumaya gerek yoktur.
 
 **Bekleme süresi sınırı.** Kayıt transaction'ı başında `lock_timeout` 3 saniyeye ayarlanır. Çok yoğun bir hesapta istek sonsuza kadar beklemez, işlem `LOCK_TIMEOUT` koduyla FAILED olur ve 503 döner. İstemci yeni bir anahtarla yeniden deneyebilir.
 
@@ -141,13 +141,13 @@ Gün, hafta ve ay sınırları `date_trunc(..., created_at AT TIME ZONE 'Europe/
 | `ledger_entries (account_id, created_at, id)` | Ekstre, devreden bakiye ve geçmiş bakiye. Belirli bir andan önceki son kayıt tek bir indeks aramasıyla bulunur. |
 | `accounts (currency) WHERE type = 'SYSTEM'` benzersiz | Her para birimi için tek kasa hesabı. |
 
-Sayfalama yalnızca izin verilen alanlarla sıralanabilir (`createdAt`, `amount`), sayfa boyutu en fazla 100'dür ve eşit değerlerde `id` ile sıralanır. İstemci indekssiz bir sütunla sıralama yaptıramaz.
+Sayfalama yalnızca izin verilen alanlarla sıralanabilir (`createdAt`, `amount`), sayfa boyutu en fazla 100'dür ve eşit değerlerde `id` ile sıralanır. İstemci rastgele veya iç bir alanla sıralama yaptıramaz.
 
-Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, kasa hesapları. Yönetici şifresi migration'da değil, yapılandırmadan ilk açılışta oluşturulur.
+Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, kasa hesapları, denetim kaydı. Yönetici şifresi migration'da değil, yapılandırmadan ilk açılışta oluşturulur.
 
 ## 9. Hata yönetimi, güvenlik ve loglama
 
-**Hata gövdesi.** Tüm hatalar RFC 9457 `application/problem+json` biçimindedir ve makinece okunur bir `code` alanı taşır (`INSUFFICIENT_FUNDS`, `VALIDATION_FAILED` gibi). Doğrulama hataları alan bazında listelenir. Başarısız bir para hareketi 422 döner ve gövdesinde kaydedilen işlem (işlem numarası dahil) bulunur. Beklenmeyen hatalarda yığın izi dışarı verilmez.
+**Hata gövdesi.** Tüm hatalar RFC 9457 `application/problem+json` biçimindedir ve makinece okunur bir `code` alanı taşır (`INSUFFICIENT_FUNDS`, `VALIDATION_FAILED` gibi). Doğrulama hataları alan bazında listelenir. FAILED olarak kaydedilen bir para hareketi hata kodunun durumunu döner (iş kuralı reddinde 422, `LOCK_TIMEOUT` ve `PROCESSING_TIMEOUT` için 503) ve gövdesinde kaydedilen işlem (işlem numarası dahil) bulunur. Beklenmeyen hatalarda yığın izi dışarı verilmez.
 
 **Kimlik doğrulama ve yetki.** JWT (HS256) ve iki rol vardır. Yönetici her şeyi görür. Müşteri yalnızca kendi müşteri kaydını, hesaplarını, işlemlerini ve raporlarını görür, yalnızca kendi hesabından para hareket ettirir. Kurum geneli raporlar ve mutabakat yöneticiye özeldir. Sahiplik kontrolü servis katmanındadır, URL'deki bir id'yi değiştirmek başka bir müşterinin verisini açmaz. Bir müşterinin işlem detayında karşı tarafın bakiyesi gösterilmez.
 
@@ -166,8 +166,9 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 ## 10. Performans ve ölçeklenebilirlik
 
 - Servis durumsuz, birden fazla örnek aynı veritabanıyla çalışabilir. Tüm koordinasyon veritabanı kilitleriyle olur.
+- Defter kaydının zamanı (`created_at`), kaydı yazan örneğin saatinden kilitler alındıktan sonra okunur. Ekstre ve geçmiş bakiye, hesabın son kaydını `created_at` sırasına göre bulur. Bu yüzden birden fazla örnekte saatler arasındaki fark, aynı hesaba yapılan iki ardışık kayıt arasındaki süreden küçük kalmalıdır. NTP bunu pratikte sağlar ama garanti etmez. Fark daha büyük olursa sonraki kayıt öncekinden önce sıralanır, ekstrenin kapanış bakiyesi ve geçmiş bakiye kalıcı olarak yanlış çıkar. Kesin çözüm, zamanı kilitlerden sonra veritabanından (`clock_timestamp()`) almaktır.
 - İstek işleme sanal thread'lerle (Java 21) yapılır, veritabanı bağlantı havuzu (HikariCP) yükü sınırlar.
-- Kilitler kısa tutulur. Kayıt transaction'ında yalnızca iki satır kilitlenir, dış çağrı yapılmaz.
+- Kilitler kısa tutulur. Kayıt transaction'ında yalnızca işlem satırı ve en fazla iki müşteri hesabı kilitlenir, dış çağrı yapılmaz.
 - Sıcak kasa hesabı kilitlenmez (bkz. 4. bölüm).
 - Raporlar toplamayı veritabanında yapar ve indeksli tarih aralığıyla sınırlıdır.
 - Her bağlantıda 30 saniyelik bir sorgu zaman aşımı vardır, kaçak bir sorgu bağlantı havuzunu tüketemez.
@@ -210,7 +211,7 @@ Uygulama bilerek modüler bir monolittir. Chris Richardson'un *Microservices Pat
 | Alt alana göre ayrıştırma (bölüm 2) | Paketler iş modülleridir. ArchUnit testi modüller arası bağımlılıkları döngüsüz ve tek yönlü tutar: müşteri, hesap, işlem, rapor ve mutabakat sırasıyla. Test, `config` ile güvenlik arasındaki bir döngüyü yakaladı. |
 | Zaman aşımları (bölüm 3) | Tek uzak bağımlılık veritabanıdır: kilit zaman aşımı ve her bağlantıda sorgu zaman aşımı vardır. |
 | Anlamsal sürümleme, önce API (bölüm 3) | API `/api/v1` altında ve `1.0.0` sürümündedir. Kırıcı değişiklik `/api/v2` alır. |
-| Tekrarlanan mesajları işleme (bölüm 3) | Idempotency anahtarı tablosu, tekrarlanan istekleri ayıklar. |
+| Tekrarlanan mesajları işleme (bölüm 3) | `transactions` tablosundaki kullanıcı başına `UNIQUE (initiated_by, idempotency_key)` kısıtı tekrarlanan istekleri ayıklar. Saklanan istek parmak izi, aynı anahtarın farklı bir istekle kullanılmasını reddeder. Ayrı bir tablo yoktur (bkz. 6. bölüm). |
 | Transactional outbox (bölüm 3) | Uygulanmadı. Mesaj aracısı veya olay tüketen bir servis yok. İlk dış tüketicide, domain olayları kayıt işlemiyle aynı transaction'da bir `outbox` tablosuna yazılır ve bir yoklama yayıncısı `FOR UPDATE SKIP LOCKED` ile aracıya taşır. |
 | Saga (bölüm 4) | Gerekmiyor. Tüm hesaplar tek veritabanında, tek bir ACID transaction yeterli. Kitabın izolasyon önlemlerinin karşılıkları zaten var: PENDING durumu bir anlamsal kilit, kilit altında yeniden okuma da "reread value" önlemi. |
 | Aggregate kuralları (bölüm 5) | İşlem aggregate'i hesaplara kimlikle referans verir. "Bir transaction bir aggregate" kuralı para hareketinde bilerek esnetilir: hesaplar ve işlem tek transaction'da güncellenir. Kitap bunu monolit içinde kabul edilebilir bulur. |

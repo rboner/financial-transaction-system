@@ -21,8 +21,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Checks that the derived data still agrees with the ledger. The checks scan whole tables, so they belong in a
- * nightly job or on a read replica, not on the request path.
+ * Checks that the derived data still agrees with the ledger. The checks scan whole tables: the nightly job and the
+ * admin endpoint run them, each query bounded by statement_timeout. At larger scale they belong on a read replica.
  */
 @Service
 class ReconciliationService {

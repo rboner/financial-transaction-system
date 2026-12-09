@@ -4,7 +4,7 @@ import java.util.Objects;
 
 /**
  * Who sent a money request, under which Idempotency-Key, and the fingerprint of what it asked for. These three
- * travel together and were three adjacent id and string parameters before.
+ * travel together; grouping them keeps two adjacent strings out of every signature that passes the request along.
  */
 record IdempotentRequest(long userId, String key, String fingerprint) {
 

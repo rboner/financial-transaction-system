@@ -36,14 +36,18 @@ Tüm uç noktalar `/api/v1` altındadır. Çalışan uygulamada etkileşimli dok
 | 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | Token yok, geçersiz veya süresi dolmuş, ya da giriş bilgisi hatalı. |
 | 403 | `FORBIDDEN` | Kaynak başka bir müşteriye ait veya işlem yöneticiye özel. |
 | 404 | `CUSTOMER_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `TRANSACTION_NOT_FOUND` | Kayıt yok. |
+| 404 | `NOT_FOUND` | Böyle bir uç nokta yok. |
+| 405 | `METHOD_NOT_ALLOWED` | Yol bu HTTP yöntemini desteklemiyor. |
 | 409 | `EMAIL_ALREADY_EXISTS`, `USERNAME_ALREADY_EXISTS` | Tekil alan çakışması. |
 | 409 | `TRANSACTION_IN_PROGRESS` | Aynı anahtarla gelen ilk istek hâlâ işleniyor. |
 | 409 | `CONCURRENT_MODIFICATION` | Kayıt aynı anda başka bir istekle değişti. |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Anahtar daha önce farklı bir istekle kullanılmış. |
 | 422 | `SAME_ACCOUNT` | Kaynak ve hedef hesap aynı. İşlem kaydı oluşmaz. |
 | 422 | `INSUFFICIENT_FUNDS`, `ACCOUNT_INACTIVE`, `CURRENCY_MISMATCH`, `AMOUNT_LIMIT_EXCEEDED` | İş kuralı reddetti. İşlem FAILED olarak kaydedildi, gövdede `transaction` var. |
-| 503 | `LOCK_TIMEOUT` | Hesap çok meşgul. İşlem FAILED kaydedildi, yeni bir anahtarla yeniden denenebilir. |
 | 429 | `TOO_MANY_REQUESTS` | nginx kenar katmanındaki hız sınırı aşıldı: girişte IP başına dakikada 10 deneme. `Retry-After` başlığına göre bekleyip yeniden deneyin. |
+| 500 | `INTERNAL_ERROR` | Beklenmeyen sunucu hatası. Para hareketinde ilk yanıtta `transaction` yoktur ve paranın hareket edip etmediği bilinmez. Aynı anahtarla tekrar gönderin, kaydedilen sonuç döner (başarılıysa 200, FAILED ise gövdede `transaction`). Yeni anahtar ancak FAILED sonuç görüldükten sonra kullanılmalıdır. |
+| 503 | `LOCK_TIMEOUT` | Hesap çok meşgul. İşlem FAILED kaydedildi, yeni bir anahtarla yeniden denenebilir. |
+| 503 | `PROCESSING_TIMEOUT` | Bekleyen işlem zaman aşımına kadar tamamlanmadı ve FAILED kapatıldı, para hareket etmedi. Gövdede `transaction` vardır, yeni bir anahtarla yeniden denenebilir. |
 
 ## Uç noktalar
 

@@ -9,7 +9,7 @@ import org.springframework.data.domain.Sort;
 
 /**
  * Builds a Pageable from request parameters. Only whitelisted sort keys are accepted, so a client
- * cannot sort by an unindexed column or probe entity internals.
+ * cannot sort by arbitrary columns or probe entity internals.
  */
 public final class PageRequests {
 

@@ -56,7 +56,7 @@ scripts/demo-data.sh
 
 Betik iki müşteri, dört hesap ve başarısız bir deneme dahil birkaç işlem oluşturur. Müşteri girişleri `ayse` / `ayse12345` ve `mehmet` / `mehmet12345`.
 
-Tüm ayarlar `.env.example` dosyasında listelidir. Kopyalayıp `.env` olarak düzenlerseniz Compose onu otomatik okur. Portlar doluysa ortam değişkeniyle de değiştirilebilir:
+Compose'un okuduğu ayarlar `.env.example` dosyasında listelidir. Kopyalayıp `.env` olarak düzenlerseniz Compose onu otomatik okur. `DB_URL` ve `DB_USERNAME` Compose'da sabittir, backend `postgres` konteynerine bağlanır. `JWT_TTL`, `MAX_TRANSACTION_AMOUNT` ve `DB_POOL_SIZE` Compose tarafından backend'e iletilmez, bu ayarlar backend doğrudan çalıştırıldığında ortam değişkeniyle değiştirilir. Portlar doluysa ortam değişkeniyle de değiştirilebilir:
 
 ```bash
 BACKEND_PORT=18080 FRONTEND_PORT=3001 docker compose up -d --build
@@ -105,6 +105,8 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi |
 | `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi |
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
+| `AuditLogIntegrationTest` | Hesap açma ve durum değişikliğinin yapanla birlikte, müşteri kaydının kişisel veri olmadan kaydedilmesi, aynı durumun tekrar verilmesinin değişiklik sayılmaması, denetim kayıtlarının değiştirilip silinememesi |
+| `MovementMetricsIntegrationTest` | Biten para hareketlerinin tür, durum ve hata koduna göre sayılması, kayıt süresinin ölçülmesi |
 | `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi |
 | `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
 | `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
@@ -129,6 +131,7 @@ cd frontend && npm run build && npm run lint
 | Değişken | Varsayılan | Açıklama |
 |---|---|---|
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/finance`, `finance`, `finance` | Veritabanı bağlantısı |
+| `DB_POOL_SIZE` | `20` | Veritabanı bağlantı havuzunun en büyük boyutu |
 | `JWT_SECRET` | yerel geliştirme değeri | Token imza anahtarı, en az 32 bayt |
 | `JWT_TTL` | `PT8H` | Token geçerlilik süresi |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Hiç yönetici yoksa ilk açılışta oluşturulan hesap |
@@ -148,6 +151,7 @@ backend/
     transaction/      para hareketi, defter, geçmiş, bekleyen işlem temizleyici
     report/           raporlar (doğrudan SQL ile toplama)
     reconciliation/   mutabakat
+    audit/            denetim kaydı (müşteri ve hesap olaylarını audit_log tablosuna yazar)
     security/         JWT, roller, giriş
     common/           hata yönetimi, sayfalama, istek kimliği, para tipleri
     config/           uygulama ayarları, Jackson, OpenAPI
