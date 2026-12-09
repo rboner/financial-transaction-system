@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -93,29 +94,25 @@ class ApiIntegrationTest extends IntegrationTest {
     @Test
     void customersCannotReachAdminEndpoints() {
         String token = tokenFor(data.customer());
+        AccountResponse someoneElses = data.account(data.customer(), CurrencyCode.TRY);
+        String username = freshUsername();
 
-        assertThat(mvc.get().uri("/api/v1/admin/reconciliation").header(HttpHeaders.AUTHORIZATION, bearer(token)))
-                .hasStatus(403).bodyJson().extractingPath("$.code").isEqualTo("FORBIDDEN");
-        assertThat(mvc.get().uri("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, bearer(token)))
-                .hasStatus(403);
-    }
-
-    @Test
-    void invalidInputReturnsFieldErrors() {
-        String adminToken = adminToken();
-
-        MvcTestResult result = mvc.post().uri("/api/v1/customers")
-                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+        assertForbidden(mvc.get().uri("/api/v1/admin/reconciliation").header(HttpHeaders.AUTHORIZATION, bearer(token)));
+        assertForbidden(mvc.get().uri("/api/v1/customers").header(HttpHeaders.AUTHORIZATION, bearer(token)));
+        assertForbidden(mvc.get().uri("/api/v1/transactions").header(HttpHeaders.AUTHORIZATION, bearer(token)));
+        assertForbidden(mvc.patch().uri("/api/v1/accounts/{id}/status", someoneElses.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\": \"PASSIVE\"}"));
+        assertForbidden(mvc.post().uri("/api/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"firstName": "", "lastName": "Yilmaz", "email": "not-an-email",
-                         "username": "ay", "password": "short"}
-                        """)
-                .exchange();
-
-        assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
-        assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray()
-                .contains("firstName", "email", "username", "password");
+                        {"firstName": "Ayse", "lastName": "Yilmaz", "email": "%s@example.com", "username": "%s",
+                         "password": "%s"}
+                        """.formatted(username, username, TestData.PASSWORD)));
+        assertThat(jdbc.sql("select status from accounts where id = ?").param(someoneElses.id())
+                .query(String.class).single()).isEqualTo("ACTIVE");
     }
 
     @ParameterizedTest
@@ -142,7 +139,7 @@ class ApiIntegrationTest extends IntegrationTest {
 
         MvcTestResult result = request.exchange();
 
-        assertThat(result).hasStatus(400);
+        assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
         assertThat(fieldMessages(result)).isEqualTo(CUSTOMER_FIELD_MESSAGES.get(expectedLanguage));
     }
 
@@ -336,13 +333,50 @@ class ApiIntegrationTest extends IntegrationTest {
         assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8)).doesNotContain("java.");
     }
 
-    @Test
-    void customersCannotReadAnotherCustomersAccount() {
-        AccountResponse account = data.account(data.customer(), CurrencyCode.TRY);
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/api/v1/accounts/{account}",
+            "/api/v1/accounts/{account}/transactions",
+            "/api/v1/accounts/{account}/balance-at?at=2026-01-01T00:00:00Z",
+            "/api/v1/customers/{customer}",
+            "/api/v1/customers/{customer}/accounts"})
+    void customersCannotReadAnotherCustomersData(String uri) {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        String ownersUri = uri.replace("{account}", account.id().toString())
+                .replace("{customer}", owner.customer().id().toString());
 
-        assertThat(mvc.get().uri("/api/v1/accounts/{id}", account.id())
-                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(data.customer()))))
-                .hasStatus(403);
+        assertForbidden(mvc.get().uri(ownersUri).header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(data.customer()))));
+    }
+
+    @Test
+    void customersCannotChangeAnotherCustomersProfileOrOpenAccountsForThem() {
+        CustomerWithLogin owner = data.customer();
+        String strangerToken = tokenFor(data.customer());
+
+        assertForbidden(updateProfile(strangerToken, owner.customer().id(), "taken-over@example.com"));
+        assertForbidden(mvc.post().uri("/api/v1/customers/{id}/accounts", owner.customer().id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(strangerToken))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currency\": \"TRY\"}"));
+        assertThat(mvc.get().uri("/api/v1/customers/me").header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(owner))))
+                .hasStatusOk().bodyJson().extractingPath("$.email").isEqualTo(owner.customer().email());
+        assertThat(mvc.get().uri("/api/v1/customers/{id}/accounts", owner.customer().id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(owner))))
+                .hasStatusOk().bodyJson().extractingPath("$").asArray().isEmpty();
+    }
+
+    @Test
+    void aProfileUpdateStoresTheEmailInLowerCaseAndRejectsOneThatIsTaken() {
+        CustomerWithLogin owner = data.customer();
+        CustomerWithLogin other = data.customer();
+        String token = tokenFor(owner);
+        String newEmail = freshUsername() + "@example.com";
+
+        assertThat(updateProfile(token, owner.customer().id(), newEmail.toUpperCase(Locale.ROOT)))
+                .hasStatusOk().bodyJson().extractingPath("$.email").isEqualTo(newEmail);
+        assertThat(updateProfile(token, owner.customer().id(), other.customer().email().toUpperCase(Locale.ROOT)))
+                .hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("EMAIL_ALREADY_EXISTS");
     }
 
     @Test
@@ -439,6 +473,24 @@ class ApiIntegrationTest extends IntegrationTest {
         return mvc.get().uri("/api/v1/transactions/{id}", transactionId)
                 .header(HttpHeaders.AUTHORIZATION, bearer(token))
                 .exchange();
+    }
+
+    private MvcTestResult updateProfile(String token, Long customerId, String email) {
+        return mvc.put().uri("/api/v1/customers/{id}", customerId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"firstName": "Ayse", "lastName": "Yilmaz", "email": "%s", "phone": "+90 555 000 00 00"}
+                        """.formatted(email))
+                .exchange();
+    }
+
+    private static void assertForbidden(MockMvcRequestBuilder request) {
+        assertForbidden(request.exchange());
+    }
+
+    private static void assertForbidden(MvcTestResult result) {
+        assertThat(result).hasStatus(403).bodyJson().extractingPath("$.code").isEqualTo("FORBIDDEN");
     }
 
     private MvcTestResult createCustomer(String email, String username) {

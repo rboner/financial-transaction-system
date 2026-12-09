@@ -68,6 +68,21 @@ class AuditLogIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void updatingAProfileIsAuditedWithItsActorAndWithoutPersonalData() {
+        CustomerWithLogin owner = data.customer();
+        CustomerResponse customer = owner.customer();
+
+        customers.update(owner.user(), customer.id(), new UpdateCustomerRequest(
+                customer.firstName(), customer.lastName(), "updated." + customer.email(), null));
+
+        List<AuditEntry> entries = auditLog.page("CUSTOMER", customer.id().toString(), 0, 10).content();
+        assertThat(entries).extracting(AuditEntry::action)
+                .containsExactly("CUSTOMER_PROFILE_UPDATED", "CUSTOMER_REGISTERED");
+        assertThat(entries.getFirst().actorUserId()).isEqualTo(owner.user().userId());
+        assertThat(entries.getFirst().details()).isNull();
+    }
+
+    @Test
     void registeringACustomerIsAuditedWithoutPersonalData() {
         CustomerWithLogin customer = data.customer();
 

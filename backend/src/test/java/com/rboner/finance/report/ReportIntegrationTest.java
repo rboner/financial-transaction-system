@@ -1,6 +1,7 @@
 package com.rboner.finance.report;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
@@ -195,6 +196,22 @@ class ReportIntegrationTest extends IntegrationTest {
         assertForbidden(() -> reports.periodic(stranger.user(), null, Period.MONTHLY, MARCH_1, MARCH_31));
         assertForbidden(() -> reports.statusStatistics(stranger.user(), account.id(), MARCH_1, MARCH_31));
         assertForbidden(() -> reports.statusStatistics(stranger.user(), null, MARCH_1, MARCH_31));
+        assertForbidden(() -> reports.statement(stranger.user(), account.id(), MARCH_1, MARCH_31, 0, 50));
+    }
+
+    @Test
+    void reversedOrTooLongRangesAndCashAccountStatementsAreRejected() {
+        Long cash = jdbc.sql("select id from accounts where type = 'SYSTEM' and currency = 'TRY'")
+                .query(Long.class).single();
+
+        assertRejected(ErrorCode.VALIDATION_FAILED,
+                () -> reports.summary(owner.user(), account.id(), MARCH_31, MARCH_1));
+        assertThatCode(() -> reports.summary(owner.user(), account.id(), MARCH_1, MARCH_1.plusDays(731)))
+                .doesNotThrowAnyException();
+        assertRejected(ErrorCode.VALIDATION_FAILED,
+                () -> reports.summary(owner.user(), account.id(), MARCH_1, MARCH_1.plusDays(732)));
+        assertRejected(ErrorCode.VALIDATION_FAILED,
+                () -> reports.statement(data.admin(), cash, MARCH_1, MARCH_31, 0, 50));
     }
 
     @Test
@@ -215,8 +232,12 @@ class ReportIntegrationTest extends IntegrationTest {
     }
 
     private static void assertForbidden(ThrowingCallable report) {
+        assertRejected(ErrorCode.FORBIDDEN, report);
+    }
+
+    private static void assertRejected(ErrorCode code, ThrowingCallable report) {
         assertThatThrownBy(report)
-                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(code));
     }
 
     private static String plain(BigDecimal value) {

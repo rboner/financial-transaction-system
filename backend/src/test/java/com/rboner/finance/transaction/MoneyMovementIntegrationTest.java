@@ -3,9 +3,12 @@ package com.rboner.finance.transaction;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.rboner.finance.account.Account;
 import com.rboner.finance.account.AccountDtos.AccountResponse;
+import com.rboner.finance.account.AccountRepository;
 import com.rboner.finance.account.AccountService;
 import com.rboner.finance.account.AccountStatus;
+import com.rboner.finance.account.AccountType;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
@@ -23,6 +26,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class MoneyMovementIntegrationTest extends IntegrationTest {
 
@@ -34,6 +38,12 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
 
     @Autowired
     AppProperties properties;
+
+    @Autowired
+    AccountRepository accountRepository;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
 
     @Test
     void depositCreditsTheAccountAndWritesABalancedLedgerPosting() {
@@ -177,13 +187,49 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
         CustomerWithLogin victim = data.customer();
         CustomerWithLogin attacker = data.customer();
         AccountResponse victimAccount = data.fundedAccount(victim, "100.00");
+        AccountResponse attackerAccount = data.account(attacker, CurrencyCode.TRY);
 
         assertThatThrownBy(() -> money.withdraw(attacker.user(), TestData.key(),
                 new WithdrawalRequest(victimAccount.id(), BigDecimal.TEN, null)))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
+        assertThatThrownBy(() -> money.transfer(attacker.user(), TestData.key(),
+                new TransferRequest(victimAccount.id(), attackerAccount.accountNumber(), BigDecimal.TEN, null)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
         assertThat(balance(victimAccount.id())).isEqualByComparingTo("100.00");
+        assertThat(balance(attackerAccount.id())).isZero();
         assertThat(countByStatus(victimAccount.id(), "FAILED")).isZero();
+    }
+
+    @Test
+    void theCashAccountCannotBeUsedDirectly() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse funded = data.fundedAccount(owner, "100.00");
+        AccountResponse empty = data.account(owner, CurrencyCode.TRY);
+        Account cash = accountRepository.findByTypeAndCurrency(AccountType.SYSTEM, CurrencyCode.TRY).orElseThrow();
+
+        assertThatThrownBy(() -> money.transfer(data.admin(), TestData.key(),
+                new TransferRequest(cash.getId(), empty.accountNumber(), BigDecimal.TEN, null)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
+        assertThatThrownBy(() -> money.transfer(owner.user(), TestData.key(),
+                new TransferRequest(funded.id(), cash.getAccountNumber(), BigDecimal.TEN, null)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ACCOUNT_NOT_FOUND));
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            accounts.changeStatus(data.admin(), cash.getId(), AccountStatus.PASSIVE);
+        }))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
+        assertThat(balance(empty.id())).isZero();
+        assertThat(balance(funded.id())).isEqualByComparingTo("100.00");
+        assertThat(jdbc.sql("""
+                        select count(*) from transactions
+                        where target_account_id = :empty or (source_account_id = :funded and type = 'TRANSFER')
+                        """)
+                .param("empty", empty.id()).param("funded", funded.id()).query(Integer.class).single()).isZero();
     }
 
     @Test
