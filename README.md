@@ -2,7 +2,7 @@
 
 # Financial Transaction and Money Transfer System
 
-[Türkçe sürüm aşağıda](#turkce). The architecture document and the API guide in `docs/` are in Turkish.
+[Türkçe sürüm aşağıda](#turkce).
 
 A transaction management system where customers hold balances in several accounts, deposit and withdraw money, and transfer to each other. The backend is written with Spring Boot and PostgreSQL, and a React interface comes with it.
 
@@ -164,7 +164,7 @@ backend/
     config/           application settings, Jackson, OpenAPI
   src/main/resources/db/migration/   Flyway migrations
 frontend/             React interface (src/theme: color scales, tokens, light and dark palettes; src/i18n: languages and translation files)
-docs/                 architecture document, API guide, OpenAPI output (Turkish)
+docs/                 architecture document, API guide (English and Turkish), OpenAPI output
 scripts/              demo data script
 ```
 
@@ -336,6 +336,6 @@ backend/
     config/           uygulama ayarları, Jackson, OpenAPI
   src/main/resources/db/migration/   Flyway migration'ları
 frontend/             React arayüzü (src/theme: renk skalaları, token'lar, açık ve koyu palet; src/i18n: diller ve çeviri dosyaları)
-docs/                 mimari doküman, API rehberi, OpenAPI çıktısı
+docs/                 mimari doküman, API rehberi (İngilizce ve Türkçe), OpenAPI çıktısı
 scripts/              örnek veri betiği
 ```
