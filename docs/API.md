@@ -42,6 +42,7 @@ Tüm uç noktalar `/api/v1` altındadır. Çalışan uygulamada etkileşimli dok
 | 422 | `SAME_ACCOUNT` | Kaynak ve hedef hesap aynı. İşlem kaydı oluşmaz. |
 | 422 | `INSUFFICIENT_FUNDS`, `ACCOUNT_INACTIVE`, `CURRENCY_MISMATCH`, `AMOUNT_LIMIT_EXCEEDED` | İş kuralı reddetti. İşlem FAILED olarak kaydedildi, gövdede `transaction` var. |
 | 503 | `LOCK_TIMEOUT` | Hesap çok meşgul. İşlem FAILED kaydedildi, yeni bir anahtarla yeniden denenebilir. |
+| 429 | `TOO_MANY_REQUESTS` | nginx kenar katmanındaki hız sınırı aşıldı: girişte IP başına dakikada 10 deneme. `Retry-After` başlığına göre bekleyip yeniden deneyin. |
 
 ## Uç noktalar
 
@@ -102,6 +103,7 @@ Başarılı para hareketi `201 Created` döner. Aynı anahtarla tekrarı `200 OK
 | Yöntem | Yol | Açıklama |
 |---|---|---|
 | GET | `/admin/reconciliation` | Bakiyeleri ve kayıtları defterle karşılaştırır. `consistent` alanı ve bulunan her tutarsızlığın listesi döner. |
+| GET | `/admin/audit-log?subjectType=&subjectId=&page=&size=` | Müşteri ve hesap değişikliklerinin denetim kaydı, en yeni önce. `subjectType`: `CUSTOMER` veya `ACCOUNT`. |
 
 ## Örnek akış
 

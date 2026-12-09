@@ -33,6 +33,9 @@ customers 1 ── n accounts 1 ── n ledger_entries n ── 1 transactions
 | `accounts` | Hesap. `balance` sütunu defterden türetilen bakiyenin önbelleğidir. Her para birimi için bir de `SYSTEM` tipinde kasa hesabı vardır. |
 | `transactions` | Bir para hareketi isteği ve sonucu. İşlem numarası, tutar, kaynak ve hedef hesap, durum, idempotency anahtarı. |
 | `ledger_entries` | Defter kaydı. Başarılı her işlem tam iki kayıt yazar: biri eksi (DEBIT), biri artı (CREDIT). |
+| `audit_log` | Müşteri ve hesap değişikliklerinin kimin tarafından, ne zaman yapıldığı. Değiştirilemez. |
+
+**Aggregate sınırları.** İşlem ve defter kayıtları hesaplara nesne referansıyla değil, hesap kimliğiyle bağlıdır. İşlem modülü hesap aggregate'ini yüklemeden çalışır, lazy loading yoktur. Bir yanıt hesap numarası gerektirdiğinde, sayfadaki tüm hesaplar tek sorguda yüklenir.
 
 **Para tipi.** Tutarlar veritabanında `NUMERIC(19,2)`, Java'da `BigDecimal` olarak tutulur. API'de tutar JSON sayısı değil metin olarak döner (`"1250.50"`), böylece hiçbir istemci onu kayan noktalı sayıya çevirmez. Kitabın 11. bölümündeki öneri budur. Arayüz de toplama yaparken kuruşları tam sayı (`BigInt`) olarak toplar.
 
@@ -154,7 +157,11 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Alıcı sorgusunda sahibin adı maskelenir (`Ay** Yı****`). Gönderen alıcıyı tanır ama hesap numarası tahmin ederek isim toplanamaz.
 - İmza anahtarı 32 bayttan kısaysa uygulama başlamaz.
 
-**Loglama.** Her isteğe bir `X-Request-Id` atanır (gelen başlık geçerliyse o kullanılır), log satırlarına ve hata gövdesine eklenir. Para hareketlerinin sonucu, başarısız girişler, hesap durumu değişiklikleri ve mutabakat sonuçları loglanır.
+**Kenar katmanı.** nginx uygulamanın önündeki geçittir. Giriş denemelerini IP başına dakikada 10 ile sınırlar ve kaba kuvvetle şifre denemeyi yavaşlatır. Genel API'ye daha gevşek bir sınır koyar. Aşımda problem+json biçiminde 429 döner. Her isteğe bir istek kimliği atar.
+
+**Denetim kaydı.** Müşteri oluşturma ve güncelleme, hesap açma ve hesap durumu değişikliği domain olayı olarak yayınlanır. Ayrı bir `audit` modülü bu olayları, değişikliği yapan veritabanı işlemi içinde ve commit'ten hemen önce, değiştirilemez `audit_log` tablosuna yazar. Değişiklik ile kaydı birlikte commit edilir. İşlem geri alınırsa kayıt da kalmaz. Müşteri ve hesap modülleri denetimi bilmez, denetim modülü de onları bilmez. Kişisel veriler denetim kaydına yazılmaz. Para hareketleri zaten `transactions` tablosunda başlatan kullanıcıyla birlikte tutulduğu için ayrıca denetlenmez.
+
+**Loglama.** Her isteğe bir `X-Request-Id` atanır (gelen başlık geçerliyse o kullanılır), log satırlarına ve hata gövdesine eklenir. Docker'da loglar JSON (ECS) biçimindedir, bu yüzden bir log toplama sistemi doğrudan okuyabilir. Para hareketlerinin sonucu, başarısız girişler, hesap durumu değişiklikleri ve mutabakat sonuçları loglanır.
 
 ## 10. Performans ve ölçeklenebilirlik
 
@@ -163,6 +170,8 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Kilitler kısa tutulur. Kayıt transaction'ında yalnızca iki satır kilitlenir, dış çağrı yapılmaz.
 - Sıcak kasa hesabı kilitlenmez (bkz. 4. bölüm).
 - Raporlar toplamayı veritabanında yapar ve indeksli tarih aralığıyla sınırlıdır.
+- Her bağlantıda 30 saniyelik bir sorgu zaman aşımı vardır, kaçak bir sorgu bağlantı havuzunu tüketemez.
+- Biten para hareketleri tür, durum ve hata koduna göre sayılır, kayıt süresi ölçülür. Metrikler ve sağlık sinyalleri ayrı bir yönetim portunda (8081) Prometheus biçiminde yayınlanır. Hazırlık sinyali veritabanını da kapsar ve Compose arayüzü backend hazır olmadan başlatmaz.
 
 **Sıradaki darboğazlar ve çözümleri.**
 
@@ -189,4 +198,33 @@ Arayüz React ve Material UI ile yazıldı. Renkler bileşenlerde sabit değer o
 - Döviz çevirisi yok. Farklı para birimindeki hesaplar arası transfer `CURRENCY_MISMATCH` ile reddedilir. 12. bölümde de kapsam dışıdır.
 - Gerçek bir banka veya ödeme kuruluşu entegrasyonu yok. Para yatırma ve çekme kasa hesabına karşı kaydedilir.
 - Token yenileme ve iptal (refresh token, logout listesi) yok. Token süresi yapılandırılabilir.
-- Hız sınırlama (rate limiting) uygulama içinde değil. Önündeki ağ geçidinde yapılması beklenir.
+
+## 13. Mikroservis desenleri ve ayrıştırma yolu
+
+Uygulama bilerek modüler bir monolittir. Chris Richardson'un *Microservices Patterns* kitabının kendi ölçütüne göre bu boyutta, tek ekipli bir uygulama için monolit doğru seçimdir. Mikroservisler ise ancak büyüyen bir sistemde, bağımsız ekipler ve bağımsız dağıtım gerektiğinde bedelini öder. Bu yüzden servis sınırlarını çizmeye yarayan desenler monolitin içinde uygulandı. Dağıtık sistem gerektiren desenler ise yalnızca bir ayrıştırma yolu olarak tasarlandı.
+
+| Kitaptaki desen | Durum |
+|---|---|
+| Alt alana göre ayrıştırma (bölüm 2) | Paketler iş modülleridir. ArchUnit testi modüller arası bağımlılıkları döngüsüz ve tek yönlü tutar: müşteri, hesap, işlem, rapor ve mutabakat sırasıyla. Test, `config` ile güvenlik arasındaki bir döngüyü yakaladı. |
+| Zaman aşımları (bölüm 3) | Tek uzak bağımlılık veritabanıdır: kilit zaman aşımı ve her bağlantıda sorgu zaman aşımı vardır. |
+| Anlamsal sürümleme, önce API (bölüm 3) | API `/api/v1` altında ve `1.0.0` sürümündedir. Kırıcı değişiklik `/api/v2` alır. |
+| Tekrarlanan mesajları işleme (bölüm 3) | Idempotency anahtarı tablosu, tekrarlanan istekleri ayıklar. |
+| Transactional outbox (bölüm 3) | Uygulanmadı. Mesaj aracısı veya olay tüketen bir servis yok. İlk dış tüketicide, domain olayları kayıt işlemiyle aynı transaction'da bir `outbox` tablosuna yazılır ve bir yoklama yayıncısı `FOR UPDATE SKIP LOCKED` ile aracıya taşır. |
+| Saga (bölüm 4) | Gerekmiyor. Tüm hesaplar tek veritabanında, tek bir ACID transaction yeterli. Kitabın izolasyon önlemlerinin karşılıkları zaten var: PENDING durumu bir anlamsal kilit, kilit altında yeniden okuma da "reread value" önlemi. |
+| Aggregate kuralları (bölüm 5) | İşlem aggregate'i hesaplara kimlikle referans verir. "Bir transaction bir aggregate" kuralı para hareketinde bilerek esnetilir: hesaplar ve işlem tek transaction'da güncellenir. Kitap bunu monolit içinde kabul edilebilir bulur. |
+| Domain olayları (bölüm 5) | Müşteri ve hesap modülleri olay yayınlar, denetim modülü tüketir. |
+| Event sourcing (bölüm 6) | Tam hali uygulanmadı. Değiştirilemez defter olay günlüğü, bakiye de ondan türetilen görünüm rolündedir. Olay deposu, snapshot ve olay sürümleme bu ölçekte karmaşıklık ekler. |
+| API composition, CQRS (bölüm 7) | Hesap dizini başka modülün verisini kimliklerle, sayfa başına tek çağrıda toplar. Ayrı bir CQRS görünümü gerekmedi, raporlar indeksli tek sorgudur. |
+| API gateway, kenar işlevleri (bölüm 8) | nginx kenardır: hız sınırı, istek kimliği, istek logu. |
+| Sözleşme ve kullanıcı yolculuğu testleri (bölüm 9, 10) | OpenAPI sözleşme testi ve tek bir HTTP kullanıcı yolculuğu testi var. Birim testleri hızlı aşamada, entegrasyon testleri `verify` aşamasında koşar. |
+| Sağlık kontrolü, metrikler, log toplama, denetim kaydı (bölüm 11) | Uygulandı, bkz. 9. ve 10. bölümler. Tek servis olduğu için dağıtık izleme yerine istek kimliği yeterlidir. |
+| Konteyner olarak dağıtım (bölüm 12) | Katmanlı Docker imajı, root olmayan kullanıcı, hazırlığa bağlı başlatma sırası. |
+
+**Ayrıştırma yolu (bölüm 13, strangler).** Servislere bölmek gerekirse modüller şu sırayla, monolit çalışmaya devam ederken tek tek ayrılır:
+
+1. **Raporlama ve mutabakat.** Yalnızca okuyan modüllerdir, en düşük risklidir. Kendi veritabanında, outbox ile yayınlanan `TransactionCompleted` olaylarından beslenen bir CQRS görünümü tutar. Tekrarlanan olayları olay kimliğiyle ayıklar.
+2. **Müşteri ve kimlik.** Giriş, JWT üretimi ve müşteri profili ayrılır. Diğer servisler JWT'yi zaten doğrulayabildiği için bağımlılık azdır.
+3. **Hesap ve defter.** En son ve en dikkatli ayrılır, çünkü transfer iki hesabı değiştirir. Hesaplar parçalara bölünürse transfer, orkestrasyonlu bir saga olur. Mevcut PENDING kaydı saganın durum kaydına dönüşür, önce borç sonra alacak sırası korunur. Borç tarafı telafi edilebilir adım, alacak tarafı ise geri dönüşün olmadığı pivot adım olur.
+
+Dış bir çekirdek bankacılık sistemiyle entegrasyon gerekirse, onun modelinin buradaki domain'i bozmaması için arada bir anti-corruption layer bulunur.
+
