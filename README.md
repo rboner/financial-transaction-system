@@ -81,8 +81,16 @@ Arayüz http://localhost:5173 adresinde açılır.
 
 ## Testler
 
+Testler iki aşamada koşar. Birim testleri ve mimari kurallar saniyeler içinde biter, Docker gerektirmez:
+
 ```bash
 cd backend && ./mvnw test
+```
+
+Entegrasyon testleri dahil hepsi:
+
+```bash
+cd backend && ./mvnw verify
 ```
 
 Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başlatır, bu yüzden Docker'ın çalışıyor olması gerekir. Kilitleme, tetikleyiciler ve kısıtlar üretimdeki gibi davranır. Bellek içi bir veritabanı `SELECT ... FOR UPDATE` ve PL/pgSQL tetikleyicilerini aynı şekilde çalıştırmaz.
@@ -95,7 +103,11 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi |
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
 | `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi |
-| Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, UUIDv7 |
+| `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
+| `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
+| `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının uygulanması |
+| `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
+| Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
 Arayüz testleri Vitest ile çalışır. Türkçe tutar biçimlerinin ("1.250,50", "50.000") doğru okunduğunu ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
 
