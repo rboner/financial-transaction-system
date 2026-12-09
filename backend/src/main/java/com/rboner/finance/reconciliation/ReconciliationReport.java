@@ -1,6 +1,7 @@
 package com.rboner.finance.reconciliation;
 
 import com.rboner.finance.common.money.CurrencyCode;
+import com.rboner.finance.transaction.TransactionStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -28,7 +29,7 @@ public record ReconciliationReport(Instant checkedAt, boolean consistent, List<B
     /**
      * A transaction that is not SUCCESS but still has ledger entries.
      */
-    public record UnexpectedPosting(UUID transactionId, String referenceNo, String status) {
+    public record UnexpectedPosting(UUID transactionId, String referenceNo, TransactionStatus status) {
     }
 
     /**

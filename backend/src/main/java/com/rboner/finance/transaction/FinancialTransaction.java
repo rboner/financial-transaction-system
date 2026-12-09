@@ -11,15 +11,12 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PostLoad;
-import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
-import org.springframework.data.domain.Persistable;
+import org.hibernate.annotations.UuidGenerator;
 
 /**
  * One money movement request and its outcome. The row is written as PENDING before any money moves and only its
@@ -27,9 +24,11 @@ import org.springframework.data.domain.Persistable;
  */
 @Entity
 @Table(name = "transactions")
-class FinancialTransaction implements Persistable<UUID> {
+class FinancialTransaction {
 
+    /** Time-ordered UUIDv7: new keys land at the end of the primary key index instead of scattering across pages. */
     @Id
+    @UuidGenerator(style = UuidGenerator.Style.VERSION_7)
     private UUID id;
 
     @Column(name = "reference_no", nullable = false, updatable = false, length = 30)
@@ -83,16 +82,12 @@ class FinancialTransaction implements Persistable<UUID> {
     @Column(name = "completed_at")
     private Instant completedAt;
 
-    @Transient
-    private boolean isNew = true;
-
     protected FinancialTransaction() {
     }
 
-    static FinancialTransaction pending(UUID id, String referenceNo, MovementCommand command, Account source,
-                                        Account target, IdempotentRequest request, Instant now) {
+    static FinancialTransaction pending(String referenceNo, MovementCommand command, Account source, Account target,
+                                        IdempotentRequest request, Instant now) {
         FinancialTransaction tx = new FinancialTransaction();
-        tx.id = id;
         tx.referenceNo = referenceNo;
         tx.type = command.type();
         tx.status = TransactionStatus.PENDING;
@@ -123,17 +118,6 @@ class FinancialTransaction implements Persistable<UUID> {
         completedAt = now;
     }
 
-    @Override
-    public boolean isNew() {
-        return isNew;
-    }
-
-    @PostLoad
-    @PostPersist
-    void markPersisted() {
-        isNew = false;
-    }
-
     boolean isPending() {
         return status == TransactionStatus.PENDING;
     }
@@ -144,7 +128,6 @@ class FinancialTransaction implements Persistable<UUID> {
         }
     }
 
-    @Override
     public UUID getId() {
         return id;
     }

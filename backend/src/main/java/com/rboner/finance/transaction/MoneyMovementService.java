@@ -6,7 +6,6 @@ import com.rboner.finance.account.AccountRepository;
 import com.rboner.finance.account.AccountType;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
-import com.rboner.finance.common.id.UuidV7;
 import com.rboner.finance.common.money.CurrencyCode;
 import com.rboner.finance.config.AppProperties;
 import com.rboner.finance.security.CurrentUser;
@@ -120,8 +119,8 @@ public class MoneyMovementService {
     private UUID registerPending(IdempotentRequest request, MovementCommand command) {
         Account source = accounts.getReferenceById(command.sourceAccountId());
         Account target = accounts.getReferenceById(command.targetAccountId());
-        FinancialTransaction tx = FinancialTransaction.pending(UuidV7.generate(), nextReferenceNo(), command,
-                source, target, request, clock.instant());
+        FinancialTransaction tx = FinancialTransaction.pending(nextReferenceNo(), command, source, target, request,
+                clock.instant());
         transactions.saveAndFlush(tx);
         return tx.getId();
     }

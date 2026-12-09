@@ -41,6 +41,7 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
         TransactionResponse tx = outcome.transaction();
         assertThat(tx.status()).isEqualTo(TransactionStatus.SUCCESS);
         assertThat(tx.referenceNo()).matches("TRX\\d{8}-\\d{8}");
+        assertThat(tx.id().version()).as("time-ordered UUIDv7").isEqualTo(7);
         assertThat(balance(account.id())).isEqualByComparingTo("250.75");
         assertThat(ledgerSum(tx.id())).isEqualByComparingTo("0");
         assertThat(entryCount(tx.id())).isEqualTo(2);

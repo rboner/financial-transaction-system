@@ -18,8 +18,8 @@ final class RequestFingerprint {
     static String of(MovementCommand command) {
         String canonical = String.join("|",
                 command.type().name(),
-                String.valueOf(command.sourceAccountId()),
-                String.valueOf(command.targetAccountId()),
+                Long.toString(command.sourceAccountId()),
+                Long.toString(command.targetAccountId()),
                 command.amount().stripTrailingZeros().toPlainString(),
                 Objects.toString(command.description(), ""));
         try {

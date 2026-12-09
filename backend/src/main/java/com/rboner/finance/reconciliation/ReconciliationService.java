@@ -6,6 +6,7 @@ import com.rboner.finance.reconciliation.ReconciliationReport.BalanceMismatch;
 import com.rboner.finance.reconciliation.ReconciliationReport.CurrencyPosition;
 import com.rboner.finance.reconciliation.ReconciliationReport.UnbalancedTransaction;
 import com.rboner.finance.reconciliation.ReconciliationReport.UnexpectedPosting;
+import com.rboner.finance.transaction.TransactionStatus;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -104,7 +105,7 @@ class ReconciliationService {
                         where t.status <> 'SUCCESS'
                         """)
                 .query((rs, row) -> new UnexpectedPosting(rs.getObject("id", UUID.class),
-                        rs.getString("reference_no"), rs.getString("status")))
+                        rs.getString("reference_no"), TransactionStatus.valueOf(rs.getString("status"))))
                 .list();
     }
 

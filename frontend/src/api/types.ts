@@ -176,7 +176,7 @@ export interface ReconciliationReport {
   consistent: boolean
   balanceMismatches: { accountId: number; accountNumber: string; storedBalance: Money; ledgerBalance: Money }[]
   unbalancedTransactions: { transactionId: string; referenceNo: string; entryCount: number; entrySum: Money }[]
-  unexpectedPostings: { transactionId: string; referenceNo: string; status: string }[]
+  unexpectedPostings: { transactionId: string; referenceNo: string; status: TransactionStatus }[]
   currencyPositions: { currency: Currency; customerBalances: Money; cashAccountBalance: Money; ledgerSum: Money }[]
   stalePendingTransactions: number
 }
