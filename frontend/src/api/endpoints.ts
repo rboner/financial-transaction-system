@@ -1,6 +1,7 @@
 import { request } from './client'
 import type {
   Account,
+  AuditEntry,
   AccountLookup,
   AccountStatement,
   AccountStatus,
@@ -97,4 +98,6 @@ export const api = {
     request<AccountStatement>(`/reports/accounts/${accountId}/statement`, { query: { ...range } }),
 
   reconciliation: () => request<ReconciliationReport>('/admin/reconciliation'),
+  auditLog: (query: { subjectType?: string; subjectId?: string; page: number; size: number }) =>
+    request<Page<AuditEntry>>('/admin/audit-log', { query }),
 }

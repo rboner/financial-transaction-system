@@ -30,6 +30,7 @@ import LightIcon from '@material-symbols/svg-400/rounded/light_mode.svg?react'
 import DarkIcon from '@material-symbols/svg-400/rounded/dark_mode.svg?react'
 import AutoIcon from '@material-symbols/svg-400/rounded/brightness_auto.svg?react'
 import MenuIcon from '@material-symbols/svg-400/rounded/menu.svg?react'
+import HistoryIcon from '@material-symbols/svg-400/rounded/manage_history.svg?react'
 import { useAuth, useCurrentUser } from '../auth/AuthContext'
 import { useColorModeStore, type ColorModePreference } from '../theme/colorModeStore'
 import { Icon, type MaterialSymbol } from './Icon'
@@ -53,6 +54,7 @@ const ADMIN_LINKS: NavItem[] = [
   { to: '/islemler', label: 'Tüm işlemler', icon: ReceiptIcon },
   { to: '/raporlar', label: 'Raporlar', icon: ChartIcon },
   { to: '/mutabakat', label: 'Mutabakat', icon: CheckIcon },
+  { to: '/denetim', label: 'Denetim kaydı', icon: HistoryIcon },
 ]
 
 export function AppLayout() {

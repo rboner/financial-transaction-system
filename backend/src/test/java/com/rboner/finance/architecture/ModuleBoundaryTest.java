@@ -33,6 +33,8 @@ class ModuleBoundaryTest {
             .layer("Transaction").definedBy(ROOT + ".transaction..")
             .layer("Report").definedBy(ROOT + ".report..")
             .layer("Reconciliation").definedBy(ROOT + ".reconciliation..")
+            .layer("Audit").definedBy(ROOT + ".audit..")
+            .whereLayer("Audit").mayNotBeAccessedByAnyLayer()
             .whereLayer("Reconciliation").mayNotBeAccessedByAnyLayer()
             .whereLayer("Report").mayNotBeAccessedByAnyLayer()
             .whereLayer("Transaction").mayOnlyBeAccessedByLayers("Report", "Reconciliation")

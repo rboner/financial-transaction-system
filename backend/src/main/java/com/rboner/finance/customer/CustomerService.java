@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,14 +32,16 @@ public class CustomerService {
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AccessPolicy accessPolicy;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public CustomerService(CustomerRepository customers, AppUserRepository users, PasswordEncoder passwordEncoder,
-                           AccessPolicy accessPolicy, Clock clock) {
+                           AccessPolicy accessPolicy, ApplicationEventPublisher events, Clock clock) {
         this.customers = customers;
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.accessPolicy = accessPolicy;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -56,6 +59,7 @@ public class CustomerService {
         Customer customer = customers.save(new Customer(profile, now));
         users.save(AppUser.customer(request.username(), passwordEncoder.encode(request.password()),
                 customer.getId(), now));
+        events.publishEvent(new CustomerRegistered(customer.getId(), actor.userId(), now));
         log.info("Customer {} created by user {}", customer.getId(), actor.userId());
         return CustomerResponse.from(customer);
     }
@@ -68,7 +72,9 @@ public class CustomerService {
         if (customers.existsByEmailIgnoreCaseAndIdNot(profile.email(), customerId)) {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
-        customer.updateProfile(profile, clock.instant());
+        Instant now = clock.instant();
+        customer.updateProfile(profile, now);
+        events.publishEvent(new CustomerProfileUpdated(customerId, actor.userId(), now));
         return CustomerResponse.from(customer);
     }
 

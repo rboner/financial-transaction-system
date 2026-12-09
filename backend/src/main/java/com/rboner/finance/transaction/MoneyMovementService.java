@@ -13,6 +13,7 @@ import com.rboner.finance.transaction.TransactionDtos.DepositRequest;
 import com.rboner.finance.transaction.TransactionDtos.TransactionResponse;
 import com.rboner.finance.transaction.TransactionDtos.TransferRequest;
 import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
+import io.micrometer.core.instrument.Timer;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -49,13 +50,14 @@ public class MoneyMovementService {
     private final TransactionRepository transactions;
     private final LedgerPostingService ledgerPosting;
     private final AccountDirectory accountDirectory;
+    private final MovementMetrics metrics;
     private final TransactionTemplate transactionTemplate;
     private final AppProperties properties;
     private final Clock clock;
 
     public MoneyMovementService(AccountRepository accounts, AccountAccess accountAccess,
                                 TransactionRepository transactions, LedgerPostingService ledgerPosting,
-                                AccountDirectory accountDirectory,
+                                AccountDirectory accountDirectory, MovementMetrics metrics,
                                 PlatformTransactionManager transactionManager, AppProperties properties,
                                 Clock clock) {
         this.accounts = accounts;
@@ -63,6 +65,7 @@ public class MoneyMovementService {
         this.transactions = transactions;
         this.ledgerPosting = ledgerPosting;
         this.accountDirectory = accountDirectory;
+        this.metrics = metrics;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.properties = properties;
         this.clock = clock;
@@ -126,6 +129,7 @@ public class MoneyMovementService {
     }
 
     private MovementOutcome post(UUID transactionId) {
+        Timer.Sample timing = metrics.start();
         try {
             transactionTemplate.executeWithoutResult(status -> ledgerPosting.post(transactionId));
         } catch (PessimisticLockingFailureException lockTimeout) {
@@ -135,6 +139,7 @@ public class MoneyMovementService {
             throw unexpected;
         }
         TransactionResponse result = load(transactionId);
+        metrics.finished(result, timing);
         if (result.status() == TransactionStatus.FAILED) {
             log.warn("Transaction {} {} {} {} failed with {}: {}", result.referenceNo(), result.type(),
                     result.amount(), result.currency(), result.failureCode(), result.failureReason());

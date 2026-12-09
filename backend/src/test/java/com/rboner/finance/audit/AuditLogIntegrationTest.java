@@ -1,0 +1,74 @@
+package com.rboner.finance.audit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.rboner.finance.account.AccountDtos.AccountResponse;
+import com.rboner.finance.account.AccountService;
+import com.rboner.finance.account.AccountStatus;
+import com.rboner.finance.audit.AuditLog.AuditEntry;
+import com.rboner.finance.common.money.CurrencyCode;
+import com.rboner.finance.support.IntegrationTest;
+import com.rboner.finance.support.TestData.CustomerWithLogin;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
+
+class AuditLogIntegrationTest extends IntegrationTest {
+
+    @Autowired
+    AccountService accounts;
+
+    @Autowired
+    AuditLog auditLog;
+
+    @Test
+    void openingAndDeactivatingAnAccountIsAuditedWithItsActor() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+
+        accounts.changeStatus(data.admin(), account.id(), AccountStatus.PASSIVE);
+
+        List<AuditEntry> entries = auditLog.page("ACCOUNT", account.accountNumber(), 0, 10).content();
+        assertThat(entries).extracting(AuditEntry::action)
+                .containsExactly("ACCOUNT_STATUS_CHANGED", "ACCOUNT_OPENED");
+        assertThat(entries.getFirst().actorUserId()).isEqualTo(data.admin().userId());
+        assertThat(entries.getFirst().details()).isEqualTo("from=ACTIVE, to=PASSIVE");
+        assertThat(entries.getLast().actorUsername()).isEqualTo(owner.username());
+    }
+
+    @Test
+    void settingTheSameStatusAgainIsNotAChange() {
+        AccountResponse account = data.account(data.customer(), CurrencyCode.TRY);
+
+        accounts.changeStatus(data.admin(), account.id(), AccountStatus.ACTIVE);
+
+        assertThat(auditLog.page("ACCOUNT", account.accountNumber(), 0, 10).content())
+                .extracting(AuditEntry::action).containsExactly("ACCOUNT_OPENED");
+    }
+
+    @Test
+    void registeringACustomerIsAuditedWithoutPersonalData() {
+        CustomerWithLogin customer = data.customer();
+
+        List<AuditEntry> entries = auditLog.page("CUSTOMER", customer.customer().id().toString(), 0, 10).content();
+
+        assertThat(entries).singleElement().satisfies(entry -> {
+            assertThat(entry.action()).isEqualTo("CUSTOMER_REGISTERED");
+            assertThat(entry.details()).isNull();
+        });
+    }
+
+    @Test
+    void auditEntriesCannotBeChangedOrDeleted() {
+        AccountResponse account = data.account(data.customer(), CurrencyCode.TRY);
+
+        assertThatThrownBy(() -> jdbc.sql("update audit_log set action = 'X' where subject_id = ?")
+                .param(account.accountNumber()).update())
+                .isInstanceOf(DataAccessException.class).hasMessageContaining("append-only");
+        assertThatThrownBy(() -> jdbc.sql("delete from audit_log where subject_id = ?")
+                .param(account.accountNumber()).update())
+                .isInstanceOf(DataAccessException.class);
+    }
+}

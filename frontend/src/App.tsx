@@ -12,6 +12,7 @@ import { CustomersPage } from './pages/admin/CustomersPage'
 import { CustomerDetailPage } from './pages/admin/CustomerDetailPage'
 import { TransactionsPage } from './pages/admin/TransactionsPage'
 import { ReconciliationPage } from './pages/admin/ReconciliationPage'
+import { AuditLogPage } from './pages/admin/AuditLogPage'
 
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 
@@ -53,6 +54,7 @@ export function App() {
             <Route path="musteriler/:customerId" element={<CustomerDetailPage />} />
             <Route path="islemler" element={<TransactionsPage />} />
             <Route path="mutabakat" element={<ReconciliationPage />} />
+            <Route path="denetim" element={<AuditLogPage />} />
           </>
         ) : (
           <>

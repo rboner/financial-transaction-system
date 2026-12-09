@@ -180,3 +180,15 @@ export interface ReconciliationReport {
   currencyPositions: { currency: Currency; customerBalances: Money; cashAccountBalance: Money; ledgerSum: Money }[]
   stalePendingTransactions: number
 }
+
+export interface AuditEntry {
+  id: number
+  occurredAt: string
+  actorUserId: number
+  actorUsername: string
+  action: 'CUSTOMER_REGISTERED' | 'CUSTOMER_PROFILE_UPDATED' | 'ACCOUNT_OPENED' | 'ACCOUNT_STATUS_CHANGED'
+  subjectType: 'CUSTOMER' | 'ACCOUNT'
+  subjectId: string
+  details: string | null
+  requestId: string | null
+}

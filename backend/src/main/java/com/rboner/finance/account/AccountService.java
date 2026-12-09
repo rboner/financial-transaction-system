@@ -9,9 +9,11 @@ import com.rboner.finance.customer.CustomerRepository;
 import com.rboner.finance.security.AccessPolicy;
 import com.rboner.finance.security.CurrentUser;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -25,14 +27,16 @@ public class AccountService {
     private final CustomerRepository customers;
     private final AccessPolicy accessPolicy;
     private final AccountAccess accountAccess;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AccountService(AccountRepository accounts, CustomerRepository customers, AccessPolicy accessPolicy,
-                          AccountAccess accountAccess, Clock clock) {
+                          AccountAccess accountAccess, ApplicationEventPublisher events, Clock clock) {
         this.accounts = accounts;
         this.customers = customers;
         this.accessPolicy = accessPolicy;
         this.accountAccess = accountAccess;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -44,8 +48,9 @@ public class AccountService {
         }
         String name = StringUtils.hasText(request.name()) ? request.name().trim() : request.currency() + " account";
         String accountNumber = String.valueOf(accounts.nextAccountNumber());
-        Account account = accounts.save(
-                Account.openForCustomer(accountNumber, customerId, name, request.currency(), clock.instant()));
+        Instant now = clock.instant();
+        Account account = accounts.save(Account.openForCustomer(accountNumber, customerId, name, request.currency(), now));
+        events.publishEvent(new AccountOpened(accountNumber, customerId, request.currency(), actor.userId(), now));
         log.info("Account {} opened for customer {} by user {}", accountNumber, customerId, actor.userId());
         return AccountResponse.from(account);
     }
@@ -71,7 +76,12 @@ public class AccountService {
         if (account.isSystem()) {
             throw new ApiException(ErrorCode.FORBIDDEN, "System account status cannot be changed");
         }
-        account.changeStatus(status, clock.instant());
+        AccountStatus previous = account.getStatus();
+        Instant now = clock.instant();
+        account.changeStatus(status, now);
+        if (previous != status) {
+            events.publishEvent(new AccountStatusChanged(account.getAccountNumber(), previous, status, actor.userId(), now));
+        }
         log.info("Account {} set to {} by user {}", account.getAccountNumber(), status, actor.userId());
         return AccountResponse.from(account);
     }
