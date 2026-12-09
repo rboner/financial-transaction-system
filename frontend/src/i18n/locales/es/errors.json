@@ -23,6 +23,9 @@
     "VALIDATION_FAILED": "Algunos campos no son válidos.",
     "MALFORMED_REQUEST": "No se ha podido leer la solicitud. Vuelva a cargar la página e inténtelo de nuevo.",
     "METHOD_NOT_ALLOWED": "Esta solicitud no está admitida.",
+    "BAD_REQUEST": "La solicitud se ha rechazado por no ser válida. Vuelva a cargar la página e inténtelo de nuevo.",
+    "NOT_ACCEPTABLE": "El servidor no puede responder en el formato solicitado.",
+    "UNSUPPORTED_MEDIA_TYPE": "La solicitud se ha enviado en un formato no admitido.",
     "TOO_MANY_REQUESTS": "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
     "INTERNAL_ERROR": "Se ha producido un error inesperado en el servidor. Inténtelo de nuevo."
   },

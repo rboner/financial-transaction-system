@@ -132,7 +132,7 @@ Consistency is not left to a single place. It is protected layer by layer:
 
 ## 8. Reporting and indexes
 
-Reports are aggregated with a single SQL query: `SUM(...) FILTER (WHERE ...)` computes money in, money out and status counts within the same scan. Only the result rows reach the application, and transactions are not loaded into memory. System-wide totals are split by currency, because adding TL and dollars together makes no sense. Report, statement and transaction detail queries run in a read-only `REPEATABLE READ` transaction, so a statement's opening balance, totals and rows all come from the same snapshot.
+Reports are aggregated with a single SQL query: `SUM(...) FILTER (WHERE ...)` computes money in, money out and status counts within the same scan. Only the result rows reach the application, and transactions are not loaded into memory. System-wide totals are split by currency, because adding TL and dollars together makes no sense. Report, statement, transaction detail and audit log page queries run in a read-only `REPEATABLE READ` transaction, so a statement's opening balance, totals and rows all come from the same snapshot.
 
 Day, week and month boundaries are drawn with `date_trunc(..., created_at AT TIME ZONE 'Europe/Istanbul')`. Timestamps are stored in UTC. The time zone database also knows historical offsets: Türkiye used UTC+2 in winter until 2016, and the report tests caught this.
 
@@ -160,8 +160,10 @@ Migrations are ordered with Flyway: schema, history protection triggers, cash ac
 - Passwords are stored with BCrypt. A dummy password comparison is also run for a user that does not exist, so the response time does not reveal whether a username exists.
 - In the recipient lookup, the owner's name is masked (`Ay** Yı****`). The sender can recognize the recipient, but names cannot be harvested by guessing account numbers.
 - The application does not start if the signing key is shorter than 32 bytes.
+- A token is accepted only if its issuer (`iss`) is `finance-api`. With a shared HMAC key this separates issuers; it does not stop a holder of the key from forging tokens.
+- BCrypt uses at most 72 bytes of a password, so a longer password is rejected as a field error. A Turkish letter takes two bytes.
 
-**Edge layer.** nginx is the gateway in front of the application. It limits login attempts to 10 per minute per IP, which slows down brute-force password guessing. It puts a looser limit on the general API. When a limit is exceeded, it returns 429 in problem+json format. It assigns a request ID to every request.
+**Edge layer.** nginx is the gateway in front of the application. It limits login attempts to 10 per minute per IP, which slows down brute-force password guessing. It puts a looser limit on the general API. When a limit is exceeded, it returns 429 in problem+json format. It assigns a request ID to every request. It sends a Content Security Policy and the clickjacking and MIME sniffing headers with the page and its assets; Spring Security sends the latter two with API responses.
 
 **Audit log.** Customer creation and update, account opening and account status changes are published as domain events. A separate `audit` module writes these events to the immutable `audit_log` table, inside the database transaction that makes the change, just before commit. The change and its record are committed together. If the transaction is rolled back, the record is gone too. The customer and account modules know nothing about auditing, and the audit module knows nothing about them. Personal data is not written to the audit log. Money movements are not audited separately, because they are already stored in the `transactions` table together with the user who initiated them.
 
@@ -176,7 +178,7 @@ Migrations are ordered with Flyway: schema, history protection triggers, cash ac
 - The hot cash account is not locked (see section 4).
 - Reports aggregate in the database and are bounded by an indexed date range.
 - Every connection has a 30-second query timeout, so a runaway query cannot exhaust the connection pool. PostgreSQL terminates a transaction that waits 10 seconds without running a query. So an instance that freezes or loses its network connection cannot keep an account locked.
-- Completed money movements are counted by type, status and error code, and the posting duration is measured. Metrics and health signals are published in Prometheus format on a separate management port (8081). The readiness signal also covers the database, and Compose does not start the UI before the backend is ready.
+- Completed money movements are counted by type, status and error code, and the posting duration is measured, with histogram buckets up to the 3 second lock timeout. Metrics and health signals are published in Prometheus format on a separate management port (8081). The readiness signal also covers the database, and Compose does not start the UI before the backend is ready.
 
 **Next bottlenecks and their solutions.**
 
@@ -371,7 +373,7 @@ Tutarlılık tek bir yere bırakılmadı, katman katman korunur:
 
 ## 8. Raporlama ve indeksler
 
-Raporlar tek bir SQL sorgusuyla toplanır: `SUM(...) FILTER (WHERE ...)` aynı tarama içinde giriş, çıkış ve durum sayılarını hesaplar. Uygulamaya yalnızca sonuç satırları gelir, işlemler belleğe yüklenmez. Sistem geneli toplamlar para birimine göre ayrılır, çünkü TL ile doları toplamak anlamsızdır. Rapor, ekstre ve işlem detayı sorguları salt okunur bir `REPEATABLE READ` transaction içinde çalışır, böylece bir ekstrenin devreden bakiyesi, toplamları ve satırları aynı anlık görüntüden gelir.
+Raporlar tek bir SQL sorgusuyla toplanır: `SUM(...) FILTER (WHERE ...)` aynı tarama içinde giriş, çıkış ve durum sayılarını hesaplar. Uygulamaya yalnızca sonuç satırları gelir, işlemler belleğe yüklenmez. Sistem geneli toplamlar para birimine göre ayrılır, çünkü TL ile doları toplamak anlamsızdır. Rapor, ekstre, işlem detayı ve denetim kaydı sayfası sorguları salt okunur bir `REPEATABLE READ` transaction içinde çalışır, böylece bir ekstrenin devreden bakiyesi, toplamları ve satırları aynı anlık görüntüden gelir.
 
 Gün, hafta ve ay sınırları `date_trunc(..., created_at AT TIME ZONE 'Europe/Istanbul')` ile çizilir. Zaman damgaları UTC saklanır. Saat dilimi veritabanı tarihsel farkları da bilir: Türkiye 2016'ya kadar kışın UTC+2 kullanıyordu ve rapor testleri bunu yakaladı.
 
@@ -399,8 +401,10 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Şifreler BCrypt ile saklanır. Var olmayan kullanıcı için de sahte bir şifre karşılaştırması yapılır, yanıt süresinden kullanıcı adının var olup olmadığı anlaşılmaz.
 - Alıcı sorgusunda sahibin adı maskelenir (`Ay** Yı****`). Gönderen alıcıyı tanır ama hesap numarası tahmin ederek isim toplanamaz.
 - İmza anahtarı 32 bayttan kısaysa uygulama başlamaz.
+- Token yalnızca yayıncısı (`iss`) `finance-api` ise kabul edilir. Paylaşılan HMAC anahtarıyla bu, yayıncıları birbirinden ayırır; anahtara sahip birinin token üretmesini engellemez.
+- BCrypt şifrenin en fazla 72 baytını kullanır, bu yüzden daha uzun bir şifre alan hatasıyla reddedilir. Türkçe bir harf iki bayt tutar.
 
-**Kenar katmanı.** nginx uygulamanın önündeki geçittir. Giriş denemelerini IP başına dakikada 10 ile sınırlar ve kaba kuvvetle şifre denemeyi yavaşlatır. Genel API'ye daha gevşek bir sınır koyar. Aşımda problem+json biçiminde 429 döner. Her isteğe bir istek kimliği atar.
+**Kenar katmanı.** nginx uygulamanın önündeki geçittir. Giriş denemelerini IP başına dakikada 10 ile sınırlar ve kaba kuvvetle şifre denemeyi yavaşlatır. Genel API'ye daha gevşek bir sınır koyar. Aşımda problem+json biçiminde 429 döner. Her isteğe bir istek kimliği atar. Sayfa ve dosyalarıyla birlikte bir İçerik Güvenliği Politikası (CSP) ile tıklama tuzağı (clickjacking) ve MIME tahmini başlıklarını gönderir; API yanıtlarında son ikisini Spring Security gönderir.
 
 **Denetim kaydı.** Müşteri oluşturma ve güncelleme, hesap açma ve hesap durumu değişikliği domain olayı olarak yayınlanır. Ayrı bir `audit` modülü bu olayları, değişikliği yapan veritabanı işlemi içinde ve commit'ten hemen önce, değiştirilemez `audit_log` tablosuna yazar. Değişiklik ile kaydı birlikte commit edilir. İşlem geri alınırsa kayıt da kalmaz. Müşteri ve hesap modülleri denetimi bilmez, denetim modülü de onları bilmez. Kişisel veriler denetim kaydına yazılmaz. Para hareketleri zaten `transactions` tablosunda başlatan kullanıcıyla birlikte tutulduğu için ayrıca denetlenmez.
 
@@ -415,7 +419,7 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Sıcak kasa hesabı kilitlenmez (bkz. 4. bölüm).
 - Raporlar toplamayı veritabanında yapar ve indeksli tarih aralığıyla sınırlıdır.
 - Her bağlantıda 30 saniyelik bir sorgu zaman aşımı vardır, kaçak bir sorgu bağlantı havuzunu tüketemez. Sorgu çalıştırmadan 10 saniye bekleyen bir transaction'ı PostgreSQL sonlandırır. Böylece donan veya ağdan kopan bir örnek, bir hesabı kilitli tutamaz.
-- Biten para hareketleri tür, durum ve hata koduna göre sayılır, kayıt süresi ölçülür. Metrikler ve sağlık sinyalleri ayrı bir yönetim portunda (8081) Prometheus biçiminde yayınlanır. Hazırlık sinyali veritabanını da kapsar ve Compose arayüzü backend hazır olmadan başlatmaz.
+- Biten para hareketleri tür, durum ve hata koduna göre sayılır, kayıt süresi 3 saniyelik kilit zaman aşımına kadar histogram dilimleriyle ölçülür. Metrikler ve sağlık sinyalleri ayrı bir yönetim portunda (8081) Prometheus biçiminde yayınlanır. Hazırlık sinyali veritabanını da kapsar ve Compose arayüzü backend hazır olmadan başlatmaz.
 
 **Sıradaki darboğazlar ve çözümleri.**
 

@@ -2,6 +2,8 @@ package com.rboner.finance.audit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 
 import com.rboner.finance.account.AccountDtos.AccountResponse;
 import com.rboner.finance.account.AccountService;
@@ -13,11 +15,16 @@ import com.rboner.finance.customer.CustomerDtos.UpdateCustomerRequest;
 import com.rboner.finance.customer.CustomerService;
 import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
+import java.sql.Connection;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class AuditLogIntegrationTest extends IntegrationTest {
 
@@ -29,6 +36,9 @@ class AuditLogIntegrationTest extends IntegrationTest {
 
     @Autowired
     CustomerService customers;
+
+    @MockitoSpyBean
+    JdbcClient auditJdbc;
 
     @Test
     void openingAndDeactivatingAnAccountIsAuditedWithItsActor() {
@@ -92,6 +102,25 @@ class AuditLogIntegrationTest extends IntegrationTest {
             assertThat(entry.action()).isEqualTo("CUSTOMER_REGISTERED");
             assertThat(entry.details()).isNull();
         });
+    }
+
+    @Test
+    void aPageIsReadInOneReadOnlyRepeatableReadTransaction() {
+        Thread caller = Thread.currentThread();
+        List<Boolean> readOnly = new CopyOnWriteArrayList<>();
+        List<Integer> isolation = new CopyOnWriteArrayList<>();
+        doAnswer(invocation -> {
+            if (Thread.currentThread() == caller) {
+                readOnly.add(TransactionSynchronizationManager.isCurrentTransactionReadOnly());
+                isolation.add(TransactionSynchronizationManager.getCurrentTransactionIsolationLevel());
+            }
+            return invocation.callRealMethod();
+        }).when(auditJdbc).sql(anyString());
+
+        auditLog.page("ACCOUNT", null, 0, 10);
+
+        assertThat(readOnly).isNotEmpty().containsOnly(true);
+        assertThat(isolation).isNotEmpty().containsOnly(Connection.TRANSACTION_REPEATABLE_READ);
     }
 
     @Test

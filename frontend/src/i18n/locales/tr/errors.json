@@ -23,6 +23,9 @@
     "VALIDATION_FAILED": "Bazı alanlar geçersiz.",
     "MALFORMED_REQUEST": "İstek okunamadı. Sayfayı yenileyip tekrar deneyin.",
     "METHOD_NOT_ALLOWED": "Bu istek desteklenmiyor.",
+    "BAD_REQUEST": "İstek geçersiz olduğu için reddedildi. Sayfayı yenileyip tekrar deneyin.",
+    "NOT_ACCEPTABLE": "Sunucu istenen biçimde yanıt veremiyor.",
+    "UNSUPPORTED_MEDIA_TYPE": "İstek desteklenmeyen bir biçimde gönderildi.",
     "TOO_MANY_REQUESTS": "Çok fazla deneme yapıldı. Bir dakika bekleyip tekrar deneyin.",
     "INTERNAL_ERROR": "Sunucuda beklenmeyen bir hata oluştu. Tekrar deneyin."
   },

@@ -47,6 +47,7 @@ Once the services are ready:
 | http://localhost:8080/swagger-ui.html | API docs (Swagger UI) |
 | http://127.0.0.1:8081/actuator/health | Health check (the readiness probe includes the database) |
 | http://127.0.0.1:8081/actuator/prometheus | Application metrics (Prometheus format) |
+| http://127.0.0.1:8081/actuator/info | Name and version of the running build |
 
 The management port (8081) is open only on the machine's own interface and inside the Docker network. It is kept apart from the API because metric scrapers carry no credentials. The interface does not start until the backend reports ready. Backend logs are JSON (ECS) and every line carries the request id.
 
@@ -76,6 +77,12 @@ docker compose up -d postgres
 
 ```bash
 cd backend && ./mvnw spring-boot:run
+```
+
+If Docker is running, one command can do both steps. It starts PostgreSQL 17 in a throwaway Testcontainers container, the same setup the integration tests use, and connects to it automatically. The data is gone when the application stops, while the Compose database keeps its volume:
+
+```bash
+cd backend && ./mvnw spring-boot:test-run
 ```
 
 The interface needs Node 22. Vite forwards `/api` requests to `http://localhost:8080`:
@@ -111,15 +118,17 @@ Integration tests start a real PostgreSQL container with Testcontainers, so Dock
 | `HistoryProtectionIntegrationTest` | Ledger and transaction records cannot be changed, not even with SQL, the delete being stopped by the append-only trigger, and a PENDING transaction keeping its amount and creation time until it settles |
 | `ReportIntegrationTest` | Daily, weekly and monthly breakdowns, Istanbul day boundaries, the statement balance equation, a deposit committed between the statement's queries not breaking the equation, failed attempts counted on both incoming and outgoing sides, every account-scoped report and the statement returning `FORBIDDEN` to an unauthorized user, and a reversed range, a range over 731 days or a cash account statement returning `VALIDATION_FAILED` while exactly 731 days is accepted |
 | `ReconciliationIntegrationTest` | A consistent ledger passing, a balance changed from outside being caught, a successful transaction with extra entries and a failed transaction with entries being caught even when every balance agrees, and the nightly job running inside a read-only `REPEATABLE READ` transaction |
-| `AuditLogIntegrationTest` | Account openings, status changes and profile updates recorded with who made them, customer registration and profile updates recorded without personal data, setting the same status again or saving an unchanged customer profile not counting as a change, and audit records not being changeable or deletable |
+| `AuditLogIntegrationTest` | Account openings, status changes and profile updates recorded with who made them, customer registration and profile updates recorded without personal data, setting the same status again or saving an unchanged customer profile not counting as a change, audit records not being changeable or deletable, and a page of the log being read inside one read-only `REPEATABLE READ` transaction |
 | `MovementMetricsIntegrationTest` | Finished money movements counted by type, status and error code, including an unexpected posting error as `INTERNAL_ERROR`, and posting time being measured |
 | `CustomerSearchIntegrationTest` | Customer search finding Turkish names typed with a capital dotted İ |
-| `ApiIntegrationTest` | The HTTP contract: status codes, error body, a 401 with an error body for a missing or invalid token, a customer getting `FORBIDDEN` from admin-only operations (transaction search, account status, creating customers) and from another customer's accounts, history, balance, profile and account list, including attempts to change that profile or open an account for them, a profile update storing the email in lower case and returning 409 for an email that is taken, headers, JSON format, field errors in the `Accept-Language` language (tr, en, es; anything else gets English), the history filter including both the `from` and `to` days in Istanbul time, the recipient of a rejected transfer not seeing the sender's balance, each party seeing only its own ledger entry in transaction detail with the cash entry hidden from customers, a repeated email or username returning 409, a non-uniqueness constraint violation returning 500, out-of-range dates, amount filters and pages returning `VALIDATION_FAILED`, and a malformed parameter returning a field error without framework text |
+| `ApiIntegrationTest` | The HTTP contract: status codes, error body, a 401 with an error body for a missing or invalid token or one from another issuer, 405 with an `Allow` header, 406 and 415 as problem bodies, a customer getting `FORBIDDEN` from admin-only operations (transaction search, account status, creating customers) and from another customer's accounts, history, balance, profile and account list, including attempts to change that profile or open an account for them, a profile update storing the email in lower case and returning 409 for an email that is taken, headers, JSON format, field errors in the `Accept-Language` language (tr, en, es; anything else gets English), the history filter including both the `from` and `to` days in Istanbul time, the recipient of a rejected transfer not seeing the sender's balance, each party seeing only its own ledger entry in transaction detail with the cash entry hidden from customers, a password of exactly BCrypt's 72-byte limit being accepted while one byte more returns a field error, a repeated email or username returning 409, a non-uniqueness constraint violation returning 500, out-of-range dates, amount filters and pages returning `VALIDATION_FAILED`, and a malformed parameter returning a field error without framework text |
+| `ErrorDispatchIntegrationTest` | On a real server, a URL the security firewall rejects (`//`, `;`) returning 400 instead of 401 with a problem body that carries the request id and the original path as `instance`, a path that is not a valid URI (`//` alone) getting the same 400 problem body instead of a 500, while protected paths and a direct `/error` still need a token |
+| `ManagementPortIntegrationTest` | On a real server with a separate management port, Prometheus metrics being served there without a token and not served on the API port even with an admin token, readiness reporting UP with the database among its checks, and info showing the build version |
 | `UserJourneyIntegrationTest` | One user journey over HTTP only: creating a customer, signing in, opening an account, moving money, the statement and reconciliation |
 | `OpenApiContractIntegrationTest` | The running API matching the `docs/openapi.json` contract. After an intended change, `target/openapi.json` is copied over the contract |
 | `DatabaseSafeguardsIntegrationTest` | The statement timeout and the idle-in-transaction limit being applied on every connection |
 | `ModuleBoundaryTest` | Dependencies between modules being acyclic and one-way |
-| Unit tests | Request fingerprint, filter validation, paging bounds, posting rule boundaries (an amount equal to the limit, an amount equal to the balance), Istanbul day boundaries, name masking, customer profile, passwords never reaching the logs |
+| Unit tests | App settings that stop startup when invalid, the bootstrap admin settings being checked only when no administrator exists (an existing administrator starts with an empty password, while one over 72 bytes stops the first start), framework 5xx errors returned as `INTERNAL_ERROR` without framework text, request fingerprint, filter validation, paging bounds, posting rule boundaries (an amount equal to the limit, an amount equal to the balance), Istanbul day boundaries, name masking, customer profile, passwords never reaching the logs |
 
 Interface tests run with Vitest. They verify that amounts are read in each language's format ("1.250,50" in Turkish and Spanish, "1,250.50" in English), that the English and Spanish translation files have the same keys as the Turkish source, the plural forms each language needs and the same variables, after which errors resending with the same idempotency key is offered, that a timestamp is dated by the Istanbul day (`formatInstantDate`), that a minimum amount above the maximum marks the amount filters invalid, that the stored audit log details are shown in the selected language with unknown formats left as stored, and that every colored text and badge pair in the theme passes WCAG AA contrast (4.5:1) in light and dark mode:
 
@@ -141,7 +150,7 @@ cd frontend && npm run build && npm run lint
 | `DB_POOL_SIZE` | `20` | Maximum size of the database connection pool |
 | `JWT_SECRET` | local development value | Token signing key, at least 32 bytes |
 | `JWT_TTL` | `PT8H` | Token lifetime |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Account created on first start when no administrator exists |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Account created on first start when no administrator exists. Checked only then: an empty value, a username over 50 characters, or a password under 8 characters or over 72 bytes stops startup. An installation that already has an administrator starts without them |
 | `MAX_TRANSACTION_AMOUNT` | `1000000.00` | Single transaction limit |
 | `DB_STATEMENT_TIMEOUT` | `30s` | Longest time a single database statement may run |
 | `DB_IDLE_IN_TRANSACTION_TIMEOUT` | `10s` | Longest time an open transaction may wait without running a statement. When exceeded, PostgreSQL closes the connection and its locks are released |
@@ -222,6 +231,7 @@ Servisler hazır olunca:
 | http://localhost:8080/swagger-ui.html | API dokümanı (Swagger UI) |
 | http://127.0.0.1:8081/actuator/health | Sağlık kontrolü (hazırlık sinyali veritabanını da kapsar) |
 | http://127.0.0.1:8081/actuator/prometheus | Uygulama metrikleri (Prometheus biçimi) |
+| http://127.0.0.1:8081/actuator/info | Çalışan derlemenin adı ve sürümü |
 
 Yönetim portu (8081) yalnızca makinenin kendi arayüzüne ve Docker ağına açıktır. API'den ayrı tutulur, çünkü metrik kazıyıcılar kimlik taşımaz. Arayüz, backend hazır olduğunu bildirmeden başlamaz. Backend logları JSON (ECS) biçimindedir ve her satırda istek kimliği bulunur.
 
@@ -251,6 +261,12 @@ docker compose up -d postgres
 
 ```bash
 cd backend && ./mvnw spring-boot:run
+```
+
+Docker çalışıyorsa iki adım tek komutla yapılabilir. Komut, PostgreSQL 17'yi entegrasyon testlerindeki düzenle geçici bir Testcontainers konteynerinde başlatır ve uygulamayı ona otomatik bağlar. Uygulama durunca veriler silinir; Compose veritabanı ise verilerini volume'da saklar:
+
+```bash
+cd backend && ./mvnw spring-boot:test-run
 ```
 
 Arayüz Node 22 ister. Vite, `/api` isteklerini `http://localhost:8080` adresine yönlendirir:
@@ -286,15 +302,17 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi, silmenin salt eklemeli tetikleyiciyle durdurulması, PENDING bir işlemin sonuçlanana kadar tutarını ve oluşturulma zamanını koruması |
 | `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi, ekstrenin sorguları arasında commit olan bir para yatırmanın denklemi bozmaması, başarısız denemelerin hem gelen hem giden tarafta sayılması, hesap kapsamlı her raporun ve ekstrenin yetkisiz kullanıcıya `FORBIDDEN` dönmesi, ters bir aralığın, 731 günü aşan bir aralığın veya kasa hesabı ekstresinin `VALIDATION_FAILED` dönmesi, tam 731 günün kabul edilmesi |
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması, bütün bakiyeler tutsa bile fazla kaydı olan başarılı işlemin ve kaydı olan başarısız işlemin yakalanması, gece görevinin salt okunur `REPEATABLE READ` transaction içinde çalışması |
-| `AuditLogIntegrationTest` | Hesap açma, durum değişikliği ve profil güncellemesinin yapanla birlikte, müşteri kaydının ve profil güncellemesinin kişisel veri olmadan kaydedilmesi, aynı durumun tekrar verilmesinin veya değişmemiş müşteri bilgilerinin kaydedilmesinin değişiklik sayılmaması, denetim kayıtlarının değiştirilip silinememesi |
+| `AuditLogIntegrationTest` | Hesap açma, durum değişikliği ve profil güncellemesinin yapanla birlikte, müşteri kaydının ve profil güncellemesinin kişisel veri olmadan kaydedilmesi, aynı durumun tekrar verilmesinin veya değişmemiş müşteri bilgilerinin kaydedilmesinin değişiklik sayılmaması, denetim kayıtlarının değiştirilip silinememesi, kayıt sayfasının tek bir salt okunur `REPEATABLE READ` transaction içinde okunması |
 | `MovementMetricsIntegrationTest` | Biten para hareketlerinin tür, durum ve hata koduna göre sayılması (beklenmeyen kayıt hatasının `INTERNAL_ERROR` olarak), kayıt süresinin ölçülmesi |
 | `CustomerSearchIntegrationTest` | Müşteri aramasının büyük noktalı İ ile yazılan Türkçe isimleri bulması |
-| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, token'ı olmayan veya geçersiz olan isteğe hata gövdeli 401 dönmesi, müşterinin yalnızca yöneticiye açık işlemlerden (işlem araması, hesap durumu, müşteri oluşturma) ve başka bir müşterinin hesabından, geçmişinden, bakiyesinden, profilinden ve hesap listesinden `FORBIDDEN` alması, o profili değiştirme ve onun adına hesap açma denemeleri dahil, profil güncellemesinin e-postayı küçük harfle kaydetmesi ve kullanılan bir e-postaya 409 dönmesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi, geçmiş filtresinde `from` ve `to` günlerinin İstanbul saatine göre iki uçta da dahil olması, reddedilen transferin alıcısının gönderenin bakiyesini görmemesi, işlem detayında her tarafın yalnızca kendi defter kaydını görmesi ve kasa kaydının müşteriden gizlenmesi, tekrarlanan e-posta veya kullanıcı adının 409, benzersizlik dışındaki bir kısıt ihlalinin 500 dönmesi, aralık dışındaki tarih, tutar filtresi ve sayfaların `VALIDATION_FAILED`, hatalı biçimli bir parametrenin çerçeve metni içermeyen bir alan hatası dönmesi |
+| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, token'ı olmayan, geçersiz olan veya başka bir yayıncıdan gelen isteğe hata gövdeli 401 dönmesi, 405'in `Allow` başlığıyla, 406 ile 415'in hata gövdesiyle dönmesi, müşterinin yalnızca yöneticiye açık işlemlerden (işlem araması, hesap durumu, müşteri oluşturma) ve başka bir müşterinin hesabından, geçmişinden, bakiyesinden, profilinden ve hesap listesinden `FORBIDDEN` alması, o profili değiştirme ve onun adına hesap açma denemeleri dahil, profil güncellemesinin e-postayı küçük harfle kaydetmesi ve kullanılan bir e-postaya 409 dönmesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi, geçmiş filtresinde `from` ve `to` günlerinin İstanbul saatine göre iki uçta da dahil olması, reddedilen transferin alıcısının gönderenin bakiyesini görmemesi, işlem detayında her tarafın yalnızca kendi defter kaydını görmesi ve kasa kaydının müşteriden gizlenmesi, BCrypt'in 72 baytlık sınırına tam eşit şifrenin kabul edilip bir bayt fazlasının alan hatası dönmesi, tekrarlanan e-posta veya kullanıcı adının 409, benzersizlik dışındaki bir kısıt ihlalinin 500 dönmesi, aralık dışındaki tarih, tutar filtresi ve sayfaların `VALIDATION_FAILED`, hatalı biçimli bir parametrenin çerçeve metni içermeyen bir alan hatası dönmesi |
+| `ErrorDispatchIntegrationTest` | Gerçek sunucuda, güvenlik duvarının reddettiği bir URL'nin (`//`, `;`) 401 yerine istek kimliğini ve özgün yolu `instance` olarak taşıyan hata gövdeli 400 dönmesi, geçerli bir URI olmayan yolun (yalnızca `//`) 500 yerine aynı hata gövdeli 400 dönmesi, korumalı yolların ve doğrudan `/error` isteğinin yine token istemesi |
+| `ManagementPortIntegrationTest` | Ayrı yönetim portlu gerçek sunucuda, Prometheus metriklerinin orada token'sız sunulması ve API portunda yönetici token'ıyla bile sunulmaması, hazırlık sinyalinin veritabanını da kapsayıp UP dönmesi, info uç noktasının derleme sürümünü göstermesi |
 | `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
 | `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
 | `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının ve boşta kalan transaction sınırının uygulanması |
 | `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
-| Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama sınırları, işlem kurallarının sınır değerleri (limite eşit tutar, bakiyeye eşit tutar), İstanbul gün sınırı, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
+| Birim testleri | Geçersiz uygulama ayarlarının açılışı durdurması, ilk yönetici ayarlarının yalnızca hiç yönetici yokken denetlenmesi (yöneticisi olan kurulumun boş şifreyle açılması, 72 baytı aşan şifrenin ilk açılışı durdurması), çerçeveden gelen 5xx hatalarının çerçeve metni olmadan `INTERNAL_ERROR` dönmesi, tutar parmak izi, filtre doğrulaması, sayfalama sınırları, işlem kurallarının sınır değerleri (limite eşit tutar, bakiyeye eşit tutar), İstanbul gün sınırı, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
 Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu, hangi hatalardan sonra aynı idempotency anahtarıyla yeniden göndermenin önerildiğini, bir zaman damgasının İstanbul gününe göre tarihlendiğini (`formatInstantDate`), en az tutarın en çok tutardan büyük olmasının tutar filtrelerini geçersiz işaretlediğini, denetim kaydındaki saklanan ayrıntıların seçilen dilde gösterildiğini, tanınmayan biçimlerin saklandığı gibi kaldığını ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
 
@@ -316,7 +334,7 @@ cd frontend && npm run build && npm run lint
 | `DB_POOL_SIZE` | `20` | Veritabanı bağlantı havuzunun en büyük boyutu |
 | `JWT_SECRET` | yerel geliştirme değeri | Token imza anahtarı, en az 32 bayt |
 | `JWT_TTL` | `PT8H` | Token geçerlilik süresi |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Hiç yönetici yoksa ilk açılışta oluşturulan hesap |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Hiç yönetici yoksa ilk açılışta oluşturulan hesap. Yalnızca o zaman denetlenir: boş bir değer, 50 karakteri aşan kullanıcı adı ya da 8 karakterden kısa veya 72 baytı aşan şifre açılışı durdurur. Yöneticisi olan bir kurulum bunlar olmadan da açılır |
 | `MAX_TRANSACTION_AMOUNT` | `1000000.00` | Tek işlem limiti |
 | `DB_STATEMENT_TIMEOUT` | `30s` | Tek bir veritabanı sorgusunun en uzun süresi |
 | `DB_IDLE_IN_TRANSACTION_TIMEOUT` | `10s` | Açık bir transaction'ın sorgu çalıştırmadan bekleyebileceği en uzun süre. Aşılırsa PostgreSQL bağlantıyı kapatır ve kilitler serbest kalır |
