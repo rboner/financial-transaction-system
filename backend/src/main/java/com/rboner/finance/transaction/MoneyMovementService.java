@@ -180,7 +180,7 @@ public class MoneyMovementService {
     /** The original failure is what the caller sees; a failure to record it travels along as a suppressed cause. */
     private void markFailedQuietly(UUID transactionId, RuntimeException cause) {
         try {
-            markFailed(transactionId, ErrorCode.INTERNAL_ERROR, "Unexpected error while posting: " + cause);
+            markFailed(transactionId, ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.defaultMessage());
         } catch (RuntimeException secondary) {
             cause.addSuppressed(secondary);
             log.error("Could not mark transaction {} as failed; the pending sweeper will close it",

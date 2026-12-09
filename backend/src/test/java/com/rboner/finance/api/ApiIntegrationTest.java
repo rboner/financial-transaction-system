@@ -12,6 +12,7 @@ import com.rboner.finance.support.TestData.CustomerWithLogin;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -192,6 +193,22 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void theRecipientOfARejectedTransferDoesNotSeeTheSendersBalance() {
+        CustomerWithLogin sender = data.customer();
+        CustomerWithLogin recipient = data.customer();
+        AccountResponse from = data.fundedAccount(sender, "7.35");
+        AccountResponse to = data.account(recipient, CurrencyCode.TRY);
+        MvcTestResult rejected = transfer(tokenFor(sender), UUID.randomUUID().toString(), """
+                {"fromAccountId": %d, "toAccountNumber": "%s", "amount": "10.01"}
+                """.formatted(from.id(), to.accountNumber()));
+
+        MvcTestResult seenByRecipient = transactionDetail(tokenFor(recipient), json(rejected, "$.transaction.id"));
+
+        assertThat(seenByRecipient).hasStatusOk().bodyJson().extractingPath("$.transaction.failureReason")
+                .isEqualTo("Account %s balance is not sufficient for 10.01".formatted(from.accountNumber()));
+    }
+
+    @Test
     void amountsWithMoreThanTwoDecimalsAreRejected() {
         CustomerWithLogin owner = data.customer();
         AccountResponse account = data.account(owner, CurrencyCode.TRY);
@@ -252,6 +269,54 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void transactionDetailShowsEachPartyOnlyItsOwnLedgerEntry() {
+        CustomerWithLogin sender = data.customer();
+        CustomerWithLogin recipient = data.customer();
+        AccountResponse from = data.fundedAccount(sender, "100.00");
+        AccountResponse to = data.account(recipient, CurrencyCode.TRY);
+        String transactionId = id(transfer(tokenFor(sender), UUID.randomUUID().toString(), """
+                {"fromAccountId": %d, "toAccountNumber": "%s", "amount": "40.00"}
+                """.formatted(from.id(), to.accountNumber())));
+
+        assertThat(transactionDetail(tokenFor(sender), transactionId)).hasStatusOk()
+                .bodyJson().extractingPath("$.entries[*].accountNumber").asArray()
+                .containsExactly(from.accountNumber());
+        assertThat(transactionDetail(tokenFor(recipient), transactionId)).hasStatusOk()
+                .bodyJson().extractingPath("$.entries[*].accountNumber").asArray()
+                .containsExactly(to.accountNumber());
+        assertThat(transactionDetail(adminToken(), transactionId)).hasStatusOk()
+                .bodyJson().extractingPath("$.entries[*].accountNumber").asArray()
+                .containsExactlyInAnyOrder(from.accountNumber(), to.accountNumber());
+        assertThat(transactionDetail(tokenFor(data.customer()), transactionId))
+                .hasStatus(403).bodyJson().extractingPath("$.code").isEqualTo("FORBIDDEN");
+    }
+
+    @Test
+    void transactionDetailHidesTheCashAccountEntryFromTheCustomer() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.fundedAccount(owner, "25.00");
+        String depositId = jdbc.sql("select id::text from transactions where target_account_id = ?")
+                .param(account.id()).query(String.class).single();
+
+        assertThat(transactionDetail(tokenFor(owner), depositId)).hasStatusOk()
+                .bodyJson().extractingPath("$.entries[*].accountNumber").asArray()
+                .containsExactly(account.accountNumber());
+        assertThat(transactionDetail(adminToken(), depositId)).hasStatusOk()
+                .bodyJson().extractingPath("$.entries[*].accountNumber").asArray()
+                .containsExactlyInAnyOrder("SYS-CASH-TRY", account.accountNumber());
+    }
+
+    @Test
+    void aDuplicateEmailOrUsernameIsAConflict() {
+        CustomerWithLogin existing = data.customer();
+
+        assertThat(createCustomer(existing.customer().email().toUpperCase(Locale.ROOT), freshUsername()))
+                .hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("EMAIL_ALREADY_EXISTS");
+        assertThat(createCustomer(freshUsername() + "@example.com", existing.username()))
+                .hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("USERNAME_ALREADY_EXISTS");
+    }
+
+    @Test
     void recipientLookupMasksTheOwnerName() {
         CustomerWithLogin owner = data.customer();
         AccountResponse account = data.account(owner, CurrencyCode.TRY);
@@ -268,6 +333,27 @@ class ApiIntegrationTest extends IntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .exchange();
+    }
+
+    private MvcTestResult transactionDetail(String token, String transactionId) {
+        return mvc.get().uri("/api/v1/transactions/{id}", transactionId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .exchange();
+    }
+
+    private MvcTestResult createCustomer(String email, String username) {
+        return mvc.post().uri("/api/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"firstName": "Ayse", "lastName": "Yilmaz", "email": "%s", "username": "%s",
+                         "password": "%s"}
+                        """.formatted(email, username, TestData.PASSWORD))
+                .exchange();
+    }
+
+    private static String freshUsername() {
+        return "user_" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     private MvcTestResult login(String username, String password) {

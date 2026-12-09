@@ -13,9 +13,11 @@ import com.rboner.finance.security.CurrentUser;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -56,9 +58,11 @@ public class CustomerService {
             throw new ApiException(ErrorCode.USERNAME_ALREADY_EXISTS);
         }
         Instant now = clock.instant();
-        Customer customer = customers.save(new Customer(profile, now));
-        users.save(AppUser.customer(request.username(), passwordEncoder.encode(request.password()),
-                customer.getId(), now));
+        Customer customer = saveUnique(() -> customers.saveAndFlush(new Customer(profile, now)),
+                ErrorCode.EMAIL_ALREADY_EXISTS);
+        String passwordHash = passwordEncoder.encode(request.password());
+        saveUnique(() -> users.saveAndFlush(AppUser.customer(request.username(), passwordHash, customer.getId(), now)),
+                ErrorCode.USERNAME_ALREADY_EXISTS);
         events.publishEvent(new CustomerRegistered(customer.getId(), actor.userId(), now));
         log.info("Customer {} created by user {}", customer.getId(), actor.userId());
         return CustomerResponse.from(customer);
@@ -74,6 +78,7 @@ public class CustomerService {
         }
         Instant now = clock.instant();
         customer.updateProfile(profile, now);
+        saveUnique(() -> customers.saveAndFlush(customer), ErrorCode.EMAIL_ALREADY_EXISTS);
         events.publishEvent(new CustomerProfileUpdated(customerId, actor.userId(), now));
         return CustomerResponse.from(customer);
     }
@@ -104,5 +109,14 @@ public class CustomerService {
     private Customer findCustomer(Long customerId) {
         return customers.findById(customerId)
                 .orElseThrow(() -> ApiException.notFound(ErrorCode.CUSTOMER_NOT_FOUND, customerId));
+    }
+
+    /** The pre-checks answer the common case; the unique index decides when two requests race past them. */
+    private static <T> T saveUnique(Supplier<T> save, ErrorCode conflict) {
+        try {
+            return save.get();
+        } catch (DataIntegrityViolationException duplicate) {
+            throw new ApiException(conflict);
+        }
     }
 }

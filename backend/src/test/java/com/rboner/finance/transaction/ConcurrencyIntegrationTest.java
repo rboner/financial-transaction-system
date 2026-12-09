@@ -6,6 +6,9 @@ import com.rboner.finance.account.AccountDtos.AccountResponse;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
+import com.rboner.finance.customer.CustomerDtos.CreateCustomerRequest;
+import com.rboner.finance.customer.CustomerService;
+import com.rboner.finance.security.CurrentUser;
 import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
@@ -16,8 +19,10 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -34,6 +39,9 @@ class ConcurrencyIntegrationTest extends IntegrationTest {
 
     @Autowired
     MoneyMovementService money;
+
+    @Autowired
+    CustomerService customers;
 
     @Test
     void opposingTransfersBetweenTheSameAccountsNeitherDeadlockNorLoseMoney() throws Exception {
@@ -131,6 +139,35 @@ class ConcurrencyIntegrationTest extends IntegrationTest {
         assertThat(balance(account.id())).isEqualByComparingTo("25.00");
         assertThat(jdbc.sql("select count(*) from transactions where target_account_id = ?")
                 .param(account.id()).query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentSignupsWithTheSameEmailCreateOneCustomerAndRejectTheRest() throws Exception {
+        CurrentUser admin = data.admin();
+        String email = "race_" + TestData.key().substring(0, 8) + "@example.com";
+        AtomicInteger created = new AtomicInteger();
+        Queue<ErrorCode> rejections = new ConcurrentLinkedQueue<>();
+
+        List<Callable<Void>> tasks = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            String username = "race_" + TestData.key().substring(0, 8);
+            tasks.add(() -> {
+                try {
+                    customers.create(admin, new CreateCustomerRequest(
+                            "Race", "Customer", email, null, username, TestData.PASSWORD));
+                    created.incrementAndGet();
+                } catch (ApiException ex) {
+                    rejections.add(ex.code());
+                }
+                return null;
+            });
+        }
+        runConcurrently(tasks);
+
+        assertThat(created.get()).isEqualTo(1);
+        assertThat(rejections).hasSize(4).containsOnly(ErrorCode.EMAIL_ALREADY_EXISTS);
+        assertThat(jdbc.sql("select count(*) from customers where email = ?")
+                .param(email).query(Integer.class).single()).isEqualTo(1);
     }
 
     private static void runConcurrently(List<Callable<Void>> tasks) throws Exception {

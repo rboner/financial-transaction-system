@@ -1,6 +1,8 @@
 {
   "app": {
-    "signingIn": "Oturum açılıyor"
+    "signingIn": "Oturum açılıyor",
+    "restoreFailed": "Oturumunuz yüklenemedi",
+    "retry": "Tekrar dene"
   },
   "menu": {
     "label": "Ana menü",

@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/endpoints'
-import { setUnauthorizedHandler, tokenStore } from '../api/client'
+import { ApiError, setUnauthorizedHandler, tokenStore } from '../api/client'
 import type { Me } from '../api/types'
 
 interface AuthState {
   user: Me | null
   loading: boolean
+  restoreError: unknown
+  retryRestore: () => void
   login: (username: string, password: string) => Promise<Me>
   logout: () => void
 }
@@ -17,6 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [user, setUser] = useState<Me | null>(null)
   const [loading, setLoading] = useState(() => tokenStore.get() !== null)
+  const [restoreError, setRestoreError] = useState<unknown>(null)
 
   const logout = useCallback(() => {
     tokenStore.clear()
@@ -24,14 +27,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
   }, [queryClient])
 
-  useEffect(() => {
-    setUnauthorizedHandler(logout)
-    if (!tokenStore.get()) return
+  const restoreSession = useCallback(() => {
     api.me()
       .then(setUser)
-      .catch(logout)
+      .catch((error) => {
+        // On a 401 the client has already cleared the token and signed out; anything else keeps the token.
+        if (!(error instanceof ApiError && error.status === 401)) setRestoreError(error)
+      })
       .finally(() => setLoading(false))
-  }, [logout])
+  }, [])
+
+  useEffect(() => {
+    setUnauthorizedHandler(logout)
+    if (tokenStore.get()) restoreSession()
+  }, [logout, restoreSession])
+
+  const retryRestore = useCallback(() => {
+    setRestoreError(null)
+    setLoading(true)
+    restoreSession()
+  }, [restoreSession])
 
   const login = useCallback(async (username: string, password: string) => {
     const response = await api.login(username, password)
@@ -40,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.user
   }, [])
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout])
+  const value = useMemo(
+    () => ({ user, loading, restoreError, retryRestore, login, logout }),
+    [user, loading, restoreError, retryRestore, login, logout],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

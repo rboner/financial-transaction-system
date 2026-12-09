@@ -1,6 +1,8 @@
 {
   "app": {
-    "signingIn": "Iniciando sesión"
+    "signingIn": "Iniciando sesión",
+    "restoreFailed": "No se ha podido cargar su sesión",
+    "retry": "Reintentar"
   },
   "menu": {
     "label": "Menú principal",

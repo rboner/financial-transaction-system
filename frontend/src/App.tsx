@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
-import { Box, CircularProgress } from '@mui/material'
+import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from './auth/AuthContext'
 import { AppLayout } from './components/AppLayout'
-import { LoadingState } from './components/Notice'
+import { ErrorNotice, LoadingState } from './components/Notice'
 import { LoginPage } from './pages/LoginPage'
 import { AccountsPage } from './pages/AccountsPage'
 import { AccountDetailPage } from './pages/AccountDetailPage'
@@ -18,13 +18,28 @@ import { AuditLogPage } from './pages/admin/AuditLogPage'
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((module) => ({ default: module.ReportsPage })))
 
 export function App() {
-  const { user, loading } = useAuth()
+  const { user, loading, restoreError, retryRestore } = useAuth()
   const { t } = useTranslation('shell')
 
   if (loading) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }} aria-busy="true">
         <CircularProgress aria-label={t('app.signingIn')} />
+      </Box>
+    )
+  }
+  if (restoreError) {
+    return (
+      <Box component="main" sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh', p: 3 }}>
+        <Stack spacing={1} sx={{ alignItems: 'center', maxWidth: 440, textAlign: 'center' }}>
+          <Typography variant="h5" component="h1">
+            {t('app.restoreFailed')}
+          </Typography>
+          <ErrorNotice error={restoreError} />
+          <Button variant="contained" onClick={retryRestore}>
+            {t('app.retry')}
+          </Button>
+        </Stack>
       </Box>
     )
   }

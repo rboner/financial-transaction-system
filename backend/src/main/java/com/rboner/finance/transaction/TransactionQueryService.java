@@ -49,12 +49,13 @@ class TransactionQueryService {
         FinancialTransaction tx = transactions.findById(transactionId)
                 .orElseThrow(() -> ApiException.notFound(ErrorCode.TRANSACTION_NOT_FOUND, transactionId));
         AccountsById parties = accountDirectory.forTransactions(List.of(tx));
-        if (!user.isAdmin() && !user.owns(parties.get(tx.getSourceAccountId()).getCustomerId())
-                && !user.owns(parties.get(tx.getTargetAccountId()).getCustomerId())) {
+        boolean canSeeEitherSide = accountAccess.canRead(user, parties.get(tx.getSourceAccountId()))
+                || accountAccess.canRead(user, parties.get(tx.getTargetAccountId()));
+        if (!canSeeEitherSide) {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
         List<LedgerEntryResponse> entries = ledgerEntries.findByTransactionIdOrderByIdAsc(transactionId).stream()
-                .filter(entry -> user.isAdmin() || user.owns(parties.get(entry.getAccountId()).getCustomerId()))
+                .filter(entry -> accountAccess.canRead(user, parties.get(entry.getAccountId())))
                 .map(entry -> LedgerEntryResponse.from(entry, parties))
                 .toList();
         return new TransactionDetailResponse(TransactionResponse.from(tx, parties), entries);

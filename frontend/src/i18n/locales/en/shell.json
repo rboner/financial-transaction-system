@@ -1,6 +1,8 @@
 {
   "app": {
-    "signingIn": "Signing in"
+    "signingIn": "Signing in",
+    "restoreFailed": "Your session could not be loaded",
+    "retry": "Try again"
   },
   "menu": {
     "label": "Main menu",

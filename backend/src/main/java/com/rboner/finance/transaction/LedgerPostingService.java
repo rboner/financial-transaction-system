@@ -115,8 +115,8 @@ class LedgerPostingService {
                     "Cannot move " + source.getCurrency() + " into a " + target.getCurrency() + " account");
         }
         if (!source.isSystem() && !source.canCover(amount)) {
-            return Rejection.of(ErrorCode.INSUFFICIENT_FUNDS, "Account " + source.getAccountNumber()
-                    + " balance " + source.getBalance() + " is not sufficient for " + amount);
+            return Rejection.of(ErrorCode.INSUFFICIENT_FUNDS,
+                    "Account " + source.getAccountNumber() + " balance is not sufficient for " + amount);
         }
         return Optional.empty();
     }

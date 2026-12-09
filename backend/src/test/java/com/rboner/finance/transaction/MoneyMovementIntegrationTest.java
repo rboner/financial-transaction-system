@@ -21,6 +21,7 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 
 class MoneyMovementIntegrationTest extends IntegrationTest {
 
@@ -187,6 +188,44 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
 
         assertThat(retryId).isEqualTo(firstId);
         assertThat(countByStatus(account.id(), "FAILED")).isEqualTo(1);
+    }
+
+    @Test
+    void anUnexpectedPostingErrorIsRecordedAsFailedAndReplayedOnRetry() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        String key = TestData.key();
+        DepositRequest request = new DepositRequest(account.id(), BigDecimal.TEN, null);
+
+        jdbc.sql("""
+                create function fail_ledger_insert() returns trigger language plpgsql as $$
+                begin
+                    raise exception '%', repeat('x', 300);
+                end;
+                $$
+                """).update();
+        jdbc.sql("""
+                create trigger trg_fail_ledger_insert before insert on ledger_entries
+                for each row when (new.account_id = %d) execute function fail_ledger_insert()
+                """.formatted(account.id())).update();
+        try {
+            assertThatThrownBy(() -> money.deposit(owner.user(), key, request))
+                    .isInstanceOf(DataAccessException.class);
+        } finally {
+            jdbc.sql("drop trigger trg_fail_ledger_insert on ledger_entries").update();
+            jdbc.sql("drop function fail_ledger_insert()").update();
+        }
+
+        UUID transactionId = jdbc.sql("select id from transactions where target_account_id = ? and status = 'FAILED'")
+                .param(account.id()).query(UUID.class).single();
+        assertThat(entryCount(transactionId)).isZero();
+        assertThatThrownBy(() -> money.deposit(owner.user(), key, request))
+                .isInstanceOfSatisfying(MovementFailedException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo(ErrorCode.INTERNAL_ERROR);
+                    assertThat(ex.replayed()).isTrue();
+                    assertThat(ex.transaction().id()).isEqualTo(transactionId);
+                    assertThat(ex.transaction().failureReason()).isEqualTo(ErrorCode.INTERNAL_ERROR.defaultMessage());
+                });
     }
 
     private UUID failedTransactionId(Runnable call) {

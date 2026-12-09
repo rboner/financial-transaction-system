@@ -127,7 +127,7 @@ export function ReportsPage() {
             <EmptyState title={t('noAccount')} />
           </Card>
         )}
-        <ErrorNotice error={summary.error ?? periodic.error ?? stats.error} />
+        <ErrorNotice error={accounts.error ?? summary.error ?? periodic.error ?? stats.error} />
 
         {summary.data && (
           <Card>

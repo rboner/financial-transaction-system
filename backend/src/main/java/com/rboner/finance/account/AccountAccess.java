@@ -11,11 +11,12 @@ public class AccountAccess {
     /**
      * Admins see every account. Customers see only their own; system accounts are internal.
      */
+    public boolean canRead(CurrentUser user, Account account) {
+        return user.isAdmin() || (!account.isSystem() && user.owns(account.getCustomerId()));
+    }
+
     public void requireReadable(CurrentUser user, Account account) {
-        if (user.isAdmin()) {
-            return;
-        }
-        if (account.isSystem() || !user.owns(account.getCustomerId())) {
+        if (!canRead(user, account)) {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
     }
