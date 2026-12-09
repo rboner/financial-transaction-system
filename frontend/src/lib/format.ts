@@ -80,6 +80,16 @@ export function failureLabel(code: string): string | undefined {
   return i18n.exists(`failureReason.${code}`) ? i18n.t(`failureReason.${code as FailureCode}`) : undefined
 }
 
-export function maskedAccount(accountNumber: string | null): string {
+export function counterpartyLabel(accountNumber: string | null): string {
   return accountNumber ?? i18n.t('cashAccount')
 }
+
+const CASH_SIDE: Record<TransactionType, 'source' | 'target' | 'none'> = {
+  DEPOSIT: 'source',
+  WITHDRAWAL: 'target',
+  TRANSFER: 'none',
+}
+
+export const sourceIsCash = (type: TransactionType) => CASH_SIDE[type] === 'source'
+
+export const targetIsCash = (type: TransactionType) => CASH_SIDE[type] === 'target'

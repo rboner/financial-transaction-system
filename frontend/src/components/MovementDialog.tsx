@@ -17,7 +17,7 @@ import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Account, Transaction } from '../api/types'
 import { parseAmount } from '../lib/amount'
-import { describeError, fieldErrorsOf } from '../lib/errors'
+import { canResendSameKey, describeError, fieldErrorsOf } from '../lib/errors'
 import { formatMoney, formatNumber } from '../lib/format'
 
 export type MovementMode = 'deposit' | 'withdraw' | 'transfer'
@@ -70,7 +70,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
 
   const fieldErrors = fieldErrorsOf(mutation.error)
   const recordedFailure = mutation.error instanceof ApiError ? mutation.error.transaction : undefined
-  const canRetrySameKey = mutation.error instanceof TypeError || (mutation.error instanceof ApiError && mutation.error.status >= 500)
+  const outcomeUnknown = canResendSameKey(mutation.error)
   const recipientMismatch = recipient.data && recipient.data.currency !== account.currency
   const targetInvalid = touched && !ACCOUNT_NUMBER.test(targetNumber)
   const amountInvalid = (touched && !amount) || Boolean(fieldErrors.amount)
@@ -164,7 +164,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
                       />
                     </>
                   )}
-                  {canRetrySameKey && ` ${t('movement.retrySafe')}`}
+                  {outcomeUnknown && ` ${t('movement.retrySafe')}`}
                 </Alert>
               )}
             </Stack>
@@ -174,7 +174,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
               {t('common:actions.cancel')}
             </Button>
             <Button type="submit" variant="contained" loading={mutation.isPending} disabled={Boolean(recordedFailure)}>
-              {canRetrySameKey ? t('movement.resend') : t(`movement.submit.${mode}`)}
+              {outcomeUnknown ? t('movement.resend') : t(`movement.submit.${mode}`)}
             </Button>
           </DialogActions>
         </form>

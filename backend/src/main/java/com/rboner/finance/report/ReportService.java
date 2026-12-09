@@ -46,13 +46,13 @@ class ReportService {
     }
 
     public SummaryReport summary(CurrentUser user, Long accountId, LocalDate from, LocalDate to) {
-        ReportScope scope = scope(user, accountId);
+        ReportScope scope = authorizedScope(user, accountId);
         validateRange(from, to);
         return new SummaryReport(accountId, from, to, reports.totals(scope, start(from), endExclusive(to)));
     }
 
     public PeriodicReport periodic(CurrentUser user, Long accountId, Period period, LocalDate from, LocalDate to) {
-        ReportScope scope = scope(user, accountId);
+        ReportScope scope = authorizedScope(user, accountId);
         validateRange(from, to);
         return new PeriodicReport(accountId, period, from, to,
                 reports.periodic(scope, period, zone, start(from), endExclusive(to)));
@@ -76,12 +76,12 @@ class ReportService {
         ReportRepository.LedgerTotals totals = reports.ledgerTotals(accountId, start, end);
         return new AccountStatement(accountId, account.getAccountNumber(), account.getCurrency(), from, to, opening,
                 totals.credits(), totals.debits(), closing, totals.entryCount(),
-                reports.failedAttempts(accountId, start, end), page, size,
+                reports.failedAttempts(new ReportScope.SingleAccount(accountId), start, end), page, size,
                 reports.statementLines(accountId, start, end, size, (long) page * size));
     }
 
     public StatusStatistics statusStatistics(CurrentUser user, Long accountId, LocalDate from, LocalDate to) {
-        ReportScope scope = scope(user, accountId);
+        ReportScope scope = authorizedScope(user, accountId);
         validateRange(from, to);
         Instant start = start(from);
         Instant end = endExclusive(to);
@@ -97,7 +97,7 @@ class ReportService {
     /**
      * Customers can only report on their own accounts; institution-wide reports are for admins.
      */
-    private ReportScope scope(CurrentUser user, Long accountId) {
+    private ReportScope authorizedScope(CurrentUser user, Long accountId) {
         if (accountId == null) {
             accessPolicy.requireAdmin(user);
             return new ReportScope.Institution();

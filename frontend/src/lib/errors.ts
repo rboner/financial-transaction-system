@@ -19,6 +19,13 @@ export function describeError(error: unknown): string {
   return i18n.t('unexpected', { ns: 'errors' })
 }
 
+/** A response that carries the recorded transaction has a known outcome, so only a fresh key can try again. */
+export function canResendSameKey(error: unknown): boolean {
+  if (error instanceof TypeError) return true
+  if (!(error instanceof ApiError) || error.transaction) return false
+  return error.status >= 500 || error.code === 'TRANSACTION_IN_PROGRESS'
+}
+
 /** Field messages arrive already translated: the API reads the Accept-Language header the client sends. */
 export function fieldErrorsOf(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {}

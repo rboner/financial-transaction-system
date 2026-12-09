@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import CloseIcon from '@material-symbols/svg-400/rounded/close.svg?react'
 import { api } from '../api/endpoints'
 import type { Currency, LedgerEntry, Transaction } from '../api/types'
-import { failureLabel, formatDateTime, formatMoney, typeLabel } from '../lib/format'
+import { failureLabel, formatDateTime, formatMoney, sourceIsCash, targetIsCash, typeLabel } from '../lib/format'
 import { StatusBadge } from './Badges'
 import { Icon } from './Icon'
 import { ErrorNotice, LoadingState } from './Notice'
@@ -65,8 +65,8 @@ function DetailList({ transaction: tx }: { transaction: Transaction }) {
     [t('common:fields.type'), typeLabel(tx.type)],
     [t('common:fields.status'), <StatusBadge key="status" status={tx.status} />],
     [t('common:fields.amount'), formatMoney(tx.amount, tx.currency)],
-    [t('fields.sender'), tx.type === 'DEPOSIT' ? t('drawer.cashDeposit') : tx.sourceAccountNumber],
-    [t('fields.recipient'), tx.type === 'WITHDRAWAL' ? t('drawer.cashWithdrawal') : tx.targetAccountNumber],
+    [t('fields.sender'), sourceIsCash(tx.type) ? t('drawer.cashDeposit') : tx.sourceAccountNumber],
+    [t('fields.recipient'), targetIsCash(tx.type) ? t('drawer.cashWithdrawal') : tx.targetAccountNumber],
     ...(tx.description ? ([[t('common:fields.description'), tx.description]] as [string, string][]) : []),
     [t('drawer.createdAt'), formatDateTime(tx.createdAt)],
     ...(tx.completedAt ? ([[t('drawer.completedAt'), formatDateTime(tx.completedAt)]] as [string, string][]) : []),
@@ -129,13 +129,14 @@ function Side({ entry, kind, fallbackAccount, transaction }: SideProps) {
   const { t } = useTranslation('transactions')
   const currency: Currency = transaction.currency
   const accountNumber = entry?.accountNumber ?? fallbackAccount
+  const isCash = kind === 'debit' ? sourceIsCash(transaction.type) : targetIsCash(transaction.type)
   return (
     <Box sx={{ p: 1, pb: 1.5 }}>
       <Typography variant="h6" component="p" sx={{ color: kind === 'debit' ? 'error.text' : 'success.text' }}>
         {formatMoney(transaction.amount, currency)}
       </Typography>
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
-        {accountNumber.startsWith('SYS-') ? t('ledger.cashAccount') : accountNumber}
+        {isCash ? t('ledger.cashAccount') : accountNumber}
       </Typography>
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
         {entry?.balanceAfter

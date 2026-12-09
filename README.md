@@ -112,7 +112,7 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
 | Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
-Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
+Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu, hangi hatalardan sonra aynı idempotency anahtarıyla yeniden göndermenin önerildiğini ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
 
 ```bash
 cd frontend && npm test

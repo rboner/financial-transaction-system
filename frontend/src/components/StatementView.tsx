@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
-import { daysAgoIso, formatDate, formatDateTime, formatMoney, maskedAccount, typeLabel } from '../lib/format'
+import { counterpartyLabel, daysAgoIso, formatDate, formatDateTime, formatMoney, typeLabel } from '../lib/format'
 import { DateFilter } from './DateFilter'
 import { BALANCE_CELL_SX, CARRY_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from './ledgerTableStyles'
 import { ErrorNotice } from './Notice'
@@ -75,7 +75,7 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
                         {line.referenceNo}
                       </Typography>
                     </TableCell>
-                    <TableCell>{maskedAccount(line.counterpartyAccountNumber)}</TableCell>
+                    <TableCell>{counterpartyLabel(line.counterpartyAccountNumber)}</TableCell>
                     <TableCell sx={DEBIT_CELL_SX}>{line.direction === 'DEBIT' && money(line.amount.replace('-', ''))}</TableCell>
                     <TableCell sx={CREDIT_CELL_SX}>{line.direction === 'CREDIT' && money(line.amount)}</TableCell>
                     <TableCell sx={BALANCE_CELL_SX}>{money(line.balanceAfter)}</TableCell>

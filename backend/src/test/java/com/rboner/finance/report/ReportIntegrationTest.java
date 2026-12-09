@@ -24,6 +24,7 @@ import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
 import com.rboner.finance.transaction.TransactionType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -139,13 +140,38 @@ class ReportIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void statementCountsFailedAttemptsOnBothSidesLikeStatusStatistics() {
+        CustomerWithLogin recipient = data.customer();
+        CustomerWithLogin sender = data.customer();
+        AccountResponse recipientAccount = data.account(recipient, CurrencyCode.TRY);
+        AccountResponse emptyAccount = data.account(sender, CurrencyCode.TRY);
+        LocalDate day = LocalDate.parse("2019-04-10");
+        clock.set("2019-04-10T12:00:00+03:00");
+        assertThatThrownBy(() -> money.deposit(recipient.user(), TestData.key(),
+                new DepositRequest(recipientAccount.id(), amount("1000000.01"), null)))
+                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> money.transfer(sender.user(), TestData.key(),
+                new TransferRequest(emptyAccount.id(), recipientAccount.accountNumber(), amount("10.00"), null)))
+                .isInstanceOf(ApiException.class);
+        clock.reset();
+
+        AccountStatement statement = reports.statement(recipient.user(), recipientAccount.id(), day, day, 0, 50);
+        StatusStatistics stats = reports.statusStatistics(recipient.user(), recipientAccount.id(), day, day);
+
+        assertThat(statement.failedAttempts()).isEqualTo(2);
+        assertThat(statement.failedAttempts()).isEqualTo(stats.failed());
+    }
+
+    @Test
     void customersCannotReportOnOtherAccountsOrOnTheWholeInstitution() {
         CustomerWithLogin stranger = data.customer();
 
-        assertThatThrownBy(() -> reports.summary(stranger.user(), account.id(), MARCH_1, MARCH_31))
-                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
-        assertThatThrownBy(() -> reports.summary(stranger.user(), null, MARCH_1, MARCH_31))
-                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
+        assertForbidden(() -> reports.summary(stranger.user(), account.id(), MARCH_1, MARCH_31));
+        assertForbidden(() -> reports.summary(stranger.user(), null, MARCH_1, MARCH_31));
+        assertForbidden(() -> reports.periodic(stranger.user(), account.id(), Period.MONTHLY, MARCH_1, MARCH_31));
+        assertForbidden(() -> reports.periodic(stranger.user(), null, Period.MONTHLY, MARCH_1, MARCH_31));
+        assertForbidden(() -> reports.statusStatistics(stranger.user(), account.id(), MARCH_1, MARCH_31));
+        assertForbidden(() -> reports.statusStatistics(stranger.user(), null, MARCH_1, MARCH_31));
     }
 
     @Test
@@ -163,6 +189,11 @@ class ReportIntegrationTest extends IntegrationTest {
 
         assertThat(summary.totals()).extracting(Totals::currency, totals -> plain(totals.totalInflow()))
                 .containsExactly(tuple(CurrencyCode.EUR, "30"), tuple(CurrencyCode.TRY, "70"));
+    }
+
+    private static void assertForbidden(ThrowingCallable report) {
+        assertThatThrownBy(report)
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
     }
 
     private static String plain(BigDecimal value) {

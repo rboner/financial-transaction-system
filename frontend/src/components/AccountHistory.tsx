@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
-import { failureLabel, formatDateTime, formatMoney, maskedAccount, typeLabel } from '../lib/format'
+import { counterpartyLabel, failureLabel, formatDateTime, formatMoney, typeLabel } from '../lib/format'
 import { StatusBadge } from './Badges'
 import { CLICKABLE_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from './ledgerTableStyles'
 import { EmptyState, ErrorNotice } from './Notice'
@@ -71,7 +71,7 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
                       {row.failureCode && `, ${failureLabel(row.failureCode) ?? row.failureCode}`}
                     </Typography>
                   </TableCell>
-                  <TableCell>{maskedAccount(row.counterpartyAccountNumber)}</TableCell>
+                  <TableCell>{counterpartyLabel(row.counterpartyAccountNumber)}</TableCell>
                   <TableCell className="amount" sx={DEBIT_CELL_SX}>
                     {row.direction === 'OUT' && formatMoney(row.amount, currency)}
                   </TableCell>

@@ -105,15 +105,12 @@ class ReportRepository {
                 .single();
     }
 
-    long failedAttempts(Long accountId, Instant from, Instant to) {
-        return jdbc.sql("""
-                        select count(*) from transactions t
-                        where t.source_account_id = :accountId and t.status = 'FAILED'
-                          and t.created_at >= :from and t.created_at < :to
-                        """)
-                .param("accountId", accountId)
-                .param("from", Timestamp.from(from))
-                .param("to", Timestamp.from(to))
+    long failedAttempts(ReportScope.SingleAccount scope, Instant from, Instant to) {
+        String sql = """
+                select count(*) from transactions t
+                where %s and t.status = 'FAILED' and t.created_at >= :from and t.created_at < :to
+                """.formatted(scope.filter());
+        return scope.bind(jdbc.sql(sql).param("from", Timestamp.from(from)).param("to", Timestamp.from(to)))
                 .query(Long.class)
                 .single();
     }

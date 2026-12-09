@@ -54,11 +54,11 @@ class LedgerPostingService {
         Account source;
         Account target;
         if (sourceId < targetId) {
-            source = load(sourceId, type.sourceIsCash());
-            target = load(targetId, type.targetIsCash());
+            source = lockUnlessCash(sourceId, type.sourceIsCash());
+            target = lockUnlessCash(targetId, type.targetIsCash());
         } else {
-            target = load(targetId, type.targetIsCash());
-            source = load(sourceId, type.sourceIsCash());
+            target = lockUnlessCash(targetId, type.targetIsCash());
+            source = lockUnlessCash(sourceId, type.sourceIsCash());
         }
 
         Instant now = clock.instant();
@@ -86,7 +86,7 @@ class LedgerPostingService {
      * traffic of a currency on one row. Their balance is derived from the ledger instead of being updated here. The lock is taken by the first read
      * of the row in this transaction, so the balance we validate is the one we update.
      */
-    private Account load(Long accountId, boolean systemCash) {
+    private Account lockUnlessCash(Long accountId, boolean systemCash) {
         return (systemCash ? accounts.findById(accountId) : accounts.findByIdForUpdate(accountId))
                 .orElseThrow(() -> new IllegalStateException("Account " + accountId + " does not exist"));
     }

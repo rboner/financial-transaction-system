@@ -11,7 +11,7 @@ import { Pagination } from '../../components/Pagination'
 import { TransactionFilters } from '../../components/TransactionFilters'
 import { INITIAL_FILTERS, toQuery } from '../../lib/transactionFilters'
 import { TransactionDrawer } from '../../components/TransactionDrawer'
-import { formatDateTime, formatMoney, typeLabel } from '../../lib/format'
+import { formatDateTime, formatMoney, sourceIsCash, targetIsCash, typeLabel } from '../../lib/format'
 
 export function TransactionsPage() {
   const { t } = useTranslation(['transactions', 'common'])
@@ -61,8 +61,8 @@ export function TransactionsPage() {
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(tx.createdAt)}</TableCell>
                     <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{tx.referenceNo}</TableCell>
                     <TableCell>{typeLabel(tx.type)}</TableCell>
-                    <TableCell>{tx.type === 'DEPOSIT' ? t('common:cashAccount') : tx.sourceAccountNumber}</TableCell>
-                    <TableCell>{tx.type === 'WITHDRAWAL' ? t('common:cashAccount') : tx.targetAccountNumber}</TableCell>
+                    <TableCell>{sourceIsCash(tx.type) ? t('common:cashAccount') : tx.sourceAccountNumber}</TableCell>
+                    <TableCell>{targetIsCash(tx.type) ? t('common:cashAccount') : tx.targetAccountNumber}</TableCell>
                     <TableCell className="amount" sx={AMOUNT_CELL_SX}>
                       {formatMoney(tx.amount, tx.currency)}
                     </TableCell>
