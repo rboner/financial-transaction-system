@@ -12,9 +12,14 @@ interface DateFilterProps {
 
 const toDayjs = (isoDate: string) => (isoDate ? dayjs(isoDate) : null)
 
+const EARLIEST_YEAR = 1900
+
+/** Half-typed years such as 0202 parse as valid dates; out-of-range dates still go through so the field and filter agree. */
+const isComplete = (date: Dayjs) => date.isValid() && date.year() >= EARLIEST_YEAR
+
 /**
  * A date picker that speaks ISO calendar dates (`2026-12-09`), the format the API expects. Only a cleared field or
- * a date the picker accepts reaches the caller, so half-typed years such as 0202 never become a filter.
+ * a complete date reaches the caller.
  */
 export function DateFilter({ label, value, onChange, minDate, maxDate }: DateFilterProps) {
   const [draft, setDraft] = useState<Dayjs | null>(() => toDayjs(value))
@@ -30,9 +35,10 @@ export function DateFilter({ label, value, onChange, minDate, maxDate }: DateFil
       value={draft}
       minDate={minDate ? dayjs(minDate) : undefined}
       maxDate={maxDate ? dayjs(maxDate) : undefined}
-      onChange={(date, { validationError }) => {
+      onChange={(date) => {
         setDraft(date)
-        if (!validationError) onChange(date ? date.format('YYYY-MM-DD') : '')
+        if (!date) onChange('')
+        else if (isComplete(date)) onChange(date.format('YYYY-MM-DD'))
       }}
       slotProps={{ textField: { size: 'small', fullWidth: true }, field: { clearable: true } }}
     />
