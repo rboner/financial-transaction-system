@@ -61,7 +61,7 @@ export function TransactionDrawer({ transactionId, onClose }: TransactionDrawerP
 function DetailList({ transaction: tx }: { transaction: Transaction }) {
   const rows: [string, React.ReactNode][] = [
     ['İşlem no', tx.referenceNo],
-    ['Tür', typeLabel[tx.type]],
+    ['Tür', typeLabel(tx.type)],
     ['Durum', <StatusBadge key="status" status={tx.status} />],
     ['Tutar', formatMoney(tx.amount, tx.currency)],
     ['Gönderen', tx.type === 'DEPOSIT' ? 'Kasa (para yatırma)' : tx.sourceAccountNumber],
@@ -69,7 +69,7 @@ function DetailList({ transaction: tx }: { transaction: Transaction }) {
     ...(tx.description ? ([['Açıklama', tx.description]] as [string, string][]) : []),
     ['Oluşturulma', formatDateTime(tx.createdAt)],
     ...(tx.completedAt ? ([['Sonuçlanma', formatDateTime(tx.completedAt)]] as [string, string][]) : []),
-    ...(tx.failureCode ? ([['Neden', failureLabel[tx.failureCode] ?? tx.failureReason]] as [string, string][]) : []),
+    ...(tx.failureCode ? ([['Neden', failureLabel(tx.failureCode) ?? tx.failureReason]] as [string, string][]) : []),
   ]
   return (
     <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 3, rowGap: 1, m: 0 }}>

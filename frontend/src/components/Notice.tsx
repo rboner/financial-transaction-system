@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { Alert, Box, Typography } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import { describeError } from '../lib/errors'
 
 export function ErrorNotice({ error }: { error: unknown }) {
+  useTranslation() // re-renders on a language switch, since describeError reads the active language
   if (!error) return null
   return (
     <Alert severity="error" sx={{ m: 2 }}>
@@ -25,9 +27,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 }
 
 export function LoadingState() {
+  const { t } = useTranslation()
   return (
     <Typography variant="body2" sx={{ color: 'text.secondary', p: 3 }}>
-      Yükleniyor…
+      {t('loading')}
     </Typography>
   )
 }

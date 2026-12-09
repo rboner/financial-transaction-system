@@ -1,0 +1,58 @@
+{
+  "loading": "Loading…",
+  "all": "All",
+  "cashAccount": "Cash",
+  "actions": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Try again"
+  },
+  "fields": {
+    "account": "Account",
+    "amount": "Amount",
+    "balance": "Balance",
+    "currency": "Currency",
+    "date": "Date",
+    "description": "Description",
+    "referenceNo": "Reference no.",
+    "status": "Status",
+    "type": "Type",
+    "from": "From",
+    "to": "To"
+  },
+  "transactionType": {
+    "DEPOSIT": "Deposit",
+    "WITHDRAWAL": "Withdrawal",
+    "TRANSFER": "Transfer"
+  },
+  "transactionStatus": {
+    "PENDING": "Pending",
+    "SUCCESS": "Successful",
+    "FAILED": "Failed"
+  },
+  "accountStatus": {
+    "ACTIVE": "Active",
+    "PASSIVE": "Inactive"
+  },
+  "failureReason": {
+    "INSUFFICIENT_FUNDS": "Insufficient funds",
+    "ACCOUNT_INACTIVE": "Account inactive",
+    "CURRENCY_MISMATCH": "Currency mismatch",
+    "AMOUNT_LIMIT_EXCEEDED": "Transaction limit exceeded",
+    "LOCK_TIMEOUT": "Account was busy",
+    "PROCESSING_TIMEOUT": "Timed out",
+    "INTERNAL_ERROR": "System error"
+  },
+  "pagination": {
+    "rowsPerPage": "Per page",
+    "displayedRows": "{{from}}–{{to}} of {{total}}",
+    "first": "First page",
+    "last": "Last page",
+    "next": "Next page",
+    "previous": "Previous page"
+  },
+  "language": {
+    "label": "Language"
+  }
+}

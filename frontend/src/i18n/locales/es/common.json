@@ -1,0 +1,58 @@
+{
+  "loading": "Cargando…",
+  "all": "Todos",
+  "cashAccount": "Caja",
+  "actions": {
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "retry": "Reintentar"
+  },
+  "fields": {
+    "account": "Cuenta",
+    "amount": "Importe",
+    "balance": "Saldo",
+    "currency": "Moneda",
+    "date": "Fecha",
+    "description": "Concepto",
+    "referenceNo": "N.º de referencia",
+    "status": "Estado",
+    "type": "Tipo",
+    "from": "Desde",
+    "to": "Hasta"
+  },
+  "transactionType": {
+    "DEPOSIT": "Ingreso",
+    "WITHDRAWAL": "Retirada",
+    "TRANSFER": "Transferencia"
+  },
+  "transactionStatus": {
+    "PENDING": "Pendiente",
+    "SUCCESS": "Completada",
+    "FAILED": "Fallida"
+  },
+  "accountStatus": {
+    "ACTIVE": "Activa",
+    "PASSIVE": "Inactiva"
+  },
+  "failureReason": {
+    "INSUFFICIENT_FUNDS": "Saldo insuficiente",
+    "ACCOUNT_INACTIVE": "Cuenta inactiva",
+    "CURRENCY_MISMATCH": "Las monedas no coinciden",
+    "AMOUNT_LIMIT_EXCEEDED": "Límite por transacción superado",
+    "LOCK_TIMEOUT": "La cuenta estaba ocupada",
+    "PROCESSING_TIMEOUT": "Tiempo de espera agotado",
+    "INTERNAL_ERROR": "Error del sistema"
+  },
+  "pagination": {
+    "rowsPerPage": "Por página",
+    "displayedRows": "{{from}}–{{to}} de {{total}}",
+    "first": "Primera página",
+    "last": "Última página",
+    "next": "Página siguiente",
+    "previous": "Página anterior"
+  },
+  "language": {
+    "label": "Idioma"
+  }
+}

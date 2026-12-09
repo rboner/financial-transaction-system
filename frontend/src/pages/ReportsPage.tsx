@@ -203,7 +203,7 @@ export function ReportsPage() {
                 <TableBody>
                   {stats.data.byType.map((row) => (
                     <TableRow key={row.type}>
-                      <TableCell>{typeLabel[row.type]}</TableCell>
+                      <TableCell>{typeLabel(row.type)}</TableCell>
                       <TableCell sx={AMOUNT_CELL_SX}>{row.total}</TableCell>
                       <TableCell sx={CREDIT_CELL_SX}>{row.success}</TableCell>
                       <TableCell sx={DEBIT_CELL_SX}>{row.failed}</TableCell>
@@ -220,7 +220,7 @@ export function ReportsPage() {
                 <List dense disablePadding>
                   {stats.data.failureReasons.map((reason) => (
                     <ListItem key={reason.code} disableGutters>
-                      <ListItemText primary={`${failureLabel[reason.code] ?? reason.code}: ${reason.count}`} />
+                      <ListItemText primary={`${failureLabel(reason.code) ?? reason.code}: ${reason.count}`} />
                     </ListItem>
                   ))}
                 </List>

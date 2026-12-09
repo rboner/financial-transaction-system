@@ -1,0 +1,32 @@
+{
+  "code": {
+    "INVALID_CREDENTIALS": "Kullanıcı adı veya şifre hatalı.",
+    "UNAUTHORIZED": "Oturumunuz sona erdi. Yeniden giriş yapın.",
+    "FORBIDDEN": "Bu işlem için yetkiniz yok.",
+    "ACCOUNT_NOT_FOUND": "Bu numarayla bir hesap bulunamadı.",
+    "CUSTOMER_NOT_FOUND": "Müşteri bulunamadı.",
+    "TRANSACTION_NOT_FOUND": "İşlem bulunamadı.",
+    "NOT_FOUND": "Aranan kayıt bulunamadı.",
+    "EMAIL_ALREADY_EXISTS": "Bu e-posta adresiyle kayıtlı bir müşteri var.",
+    "USERNAME_ALREADY_EXISTS": "Bu kullanıcı adı alınmış.",
+    "INSUFFICIENT_FUNDS": "Hesap bakiyesi bu tutar için yeterli değil.",
+    "ACCOUNT_INACTIVE": "Hesaplardan biri pasif durumda.",
+    "CURRENCY_MISMATCH": "Gönderen ve alıcı hesabın para birimi aynı olmalı.",
+    "SAME_ACCOUNT": "Gönderen ve alıcı hesap aynı olamaz.",
+    "AMOUNT_LIMIT_EXCEEDED": "Tutar tek işlem limitini aşıyor.",
+    "IDEMPOTENCY_KEY_REUSED": "Bu işlem anahtarı farklı bir istek için kullanılmış. Formu yeniden açın.",
+    "IDEMPOTENCY_KEY_MISSING": "İşlem anahtarı gönderilmedi. Formu yeniden açıp tekrar deneyin.",
+    "TRANSACTION_IN_PROGRESS": "Aynı işlem hâlâ sürüyor. Birkaç saniye sonra tekrar bakın.",
+    "LOCK_TIMEOUT": "Hesap şu an başka bir işlemle meşgul. Yeniden deneyin.",
+    "PROCESSING_TIMEOUT": "İşlem zamanında tamamlanamadı. Sonucunu işlem geçmişinden kontrol edin.",
+    "CONCURRENT_MODIFICATION": "Kayıt başka biri tarafından değiştirildi. Sayfayı yenileyin.",
+    "VALIDATION_FAILED": "Bazı alanlar geçersiz.",
+    "MALFORMED_REQUEST": "İstek okunamadı. Sayfayı yenileyip tekrar deneyin.",
+    "METHOD_NOT_ALLOWED": "Bu istek desteklenmiyor.",
+    "TOO_MANY_REQUESTS": "Çok fazla deneme yapıldı. Bir dakika bekleyip tekrar deneyin.",
+    "INTERNAL_ERROR": "Sunucuda beklenmeyen bir hata oluştu. Tekrar deneyin."
+  },
+  "network": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edin.",
+  "serverUnavailable": "Sunucu şu an yanıt vermiyor. Biraz sonra tekrar deneyin.",
+  "unexpected": "Beklenmeyen bir hata oluştu."
+}

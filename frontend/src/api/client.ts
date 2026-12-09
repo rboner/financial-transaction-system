@@ -1,3 +1,4 @@
+import { currentLanguage } from '../i18n'
 import type { Transaction } from './types'
 
 const TOKEN_KEY = 'hesap-defteri.token'
@@ -16,7 +17,7 @@ export class ApiError extends Error {
   readonly requestId?: string
 
   constructor(status: number, body: Record<string, unknown>) {
-    super(String(body.detail ?? 'İstek tamamlanamadı'))
+    super(String(body.detail ?? `HTTP ${status}`))
     this.status = status
     this.code = String(body.code ?? 'UNKNOWN')
     this.fieldErrors = (body.errors as FieldError[] | undefined) ?? []
@@ -47,7 +48,7 @@ interface RequestOptions {
 }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLanguage() }
   const token = tokenStore.get()
   if (token) headers.Authorization = `Bearer ${token}`
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'

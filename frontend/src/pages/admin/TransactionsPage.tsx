@@ -58,7 +58,7 @@ export function TransactionsPage() {
                   >
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(tx.createdAt)}</TableCell>
                     <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{tx.referenceNo}</TableCell>
-                    <TableCell>{typeLabel[tx.type]}</TableCell>
+                    <TableCell>{typeLabel(tx.type)}</TableCell>
                     <TableCell>{tx.type === 'DEPOSIT' ? 'Kasa' : tx.sourceAccountNumber}</TableCell>
                     <TableCell>{tx.type === 'WITHDRAWAL' ? 'Kasa' : tx.targetAccountNumber}</TableCell>
                     <TableCell className="amount" sx={AMOUNT_CELL_SX}>

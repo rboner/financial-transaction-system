@@ -1,0 +1,32 @@
+{
+  "code": {
+    "INVALID_CREDENTIALS": "The username or password is incorrect.",
+    "UNAUTHORIZED": "Your session has ended. Sign in again.",
+    "FORBIDDEN": "You don't have permission to do this.",
+    "ACCOUNT_NOT_FOUND": "No account was found with this number.",
+    "CUSTOMER_NOT_FOUND": "Customer not found.",
+    "TRANSACTION_NOT_FOUND": "Transaction not found.",
+    "NOT_FOUND": "The requested record was not found.",
+    "EMAIL_ALREADY_EXISTS": "A customer with this email address already exists.",
+    "USERNAME_ALREADY_EXISTS": "This username is already taken.",
+    "INSUFFICIENT_FUNDS": "The account balance is not enough for this amount.",
+    "ACCOUNT_INACTIVE": "One of the accounts is inactive.",
+    "CURRENCY_MISMATCH": "The sending and receiving accounts must use the same currency.",
+    "SAME_ACCOUNT": "The sending and receiving accounts can't be the same.",
+    "AMOUNT_LIMIT_EXCEEDED": "The amount exceeds the single transaction limit.",
+    "IDEMPOTENCY_KEY_REUSED": "This transaction key was already used for a different request. Reopen the form.",
+    "IDEMPOTENCY_KEY_MISSING": "The transaction key was not sent. Reopen the form and try again.",
+    "TRANSACTION_IN_PROGRESS": "The same transaction is still in progress. Check again in a few seconds.",
+    "LOCK_TIMEOUT": "The account is busy with another transaction. Try again.",
+    "PROCESSING_TIMEOUT": "The transaction did not finish in time. Check its result in the transaction history.",
+    "CONCURRENT_MODIFICATION": "Someone else changed this record. Reload the page.",
+    "VALIDATION_FAILED": "Some fields are invalid.",
+    "MALFORMED_REQUEST": "The request could not be read. Reload the page and try again.",
+    "METHOD_NOT_ALLOWED": "This request is not supported.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
+    "INTERNAL_ERROR": "An unexpected error occurred on the server. Try again."
+  },
+  "network": "Couldn't reach the server. Check your connection.",
+  "serverUnavailable": "The server is not responding right now. Try again shortly.",
+  "unexpected": "An unexpected error occurred."
+}

@@ -63,10 +63,10 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
                 >
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(row.createdAt)}</TableCell>
                   <TableCell>
-                    <Typography variant="body2">{row.description ?? typeLabel[row.type]}</Typography>
+                    <Typography variant="body2">{row.description ?? typeLabel(row.type)}</Typography>
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                       {row.referenceNo}
-                      {row.failureCode && `, ${failureLabel[row.failureCode] ?? row.failureCode}`}
+                      {row.failureCode && `, ${failureLabel(row.failureCode) ?? row.failureCode}`}
                     </Typography>
                   </TableCell>
                   <TableCell>{maskedAccount(row.counterpartyAccountNumber)}</TableCell>

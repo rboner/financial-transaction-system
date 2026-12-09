@@ -68,7 +68,7 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
                   <TableRow key={`${line.referenceNo}-${line.direction}`}>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(line.createdAt)}</TableCell>
                     <TableCell>
-                      <Typography variant="body2">{line.description ?? typeLabel[line.type]}</Typography>
+                      <Typography variant="body2">{line.description ?? typeLabel(line.type)}</Typography>
                       <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                         {line.referenceNo}
                       </Typography>

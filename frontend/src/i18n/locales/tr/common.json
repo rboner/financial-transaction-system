@@ -1,0 +1,58 @@
+{
+  "loading": "Yükleniyor…",
+  "all": "Tümü",
+  "cashAccount": "Kasa",
+  "actions": {
+    "close": "Kapat",
+    "cancel": "Vazgeç",
+    "save": "Kaydet",
+    "retry": "Yeniden dene"
+  },
+  "fields": {
+    "account": "Hesap",
+    "amount": "Tutar",
+    "balance": "Bakiye",
+    "currency": "Para birimi",
+    "date": "Tarih",
+    "description": "Açıklama",
+    "referenceNo": "Referans no",
+    "status": "Durum",
+    "type": "Tür",
+    "from": "Başlangıç",
+    "to": "Bitiş"
+  },
+  "transactionType": {
+    "DEPOSIT": "Para yatırma",
+    "WITHDRAWAL": "Para çekme",
+    "TRANSFER": "Transfer"
+  },
+  "transactionStatus": {
+    "PENDING": "Beklemede",
+    "SUCCESS": "Başarılı",
+    "FAILED": "Başarısız"
+  },
+  "accountStatus": {
+    "ACTIVE": "Aktif",
+    "PASSIVE": "Pasif"
+  },
+  "failureReason": {
+    "INSUFFICIENT_FUNDS": "Yetersiz bakiye",
+    "ACCOUNT_INACTIVE": "Hesap pasif",
+    "CURRENCY_MISMATCH": "Para birimi uyuşmuyor",
+    "AMOUNT_LIMIT_EXCEEDED": "İşlem limiti aşıldı",
+    "LOCK_TIMEOUT": "Hesap meşguldü",
+    "PROCESSING_TIMEOUT": "Zaman aşımı",
+    "INTERNAL_ERROR": "Sistem hatası"
+  },
+  "pagination": {
+    "rowsPerPage": "Sayfa başına",
+    "displayedRows": "{{from}}–{{to}} / {{total}}",
+    "first": "İlk sayfa",
+    "last": "Son sayfa",
+    "next": "Sonraki sayfa",
+    "previous": "Önceki sayfa"
+  },
+  "language": {
+    "label": "Dil"
+  }
+}

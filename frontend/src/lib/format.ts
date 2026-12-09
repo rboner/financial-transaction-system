@@ -1,31 +1,57 @@
 import type { Currency, Money, TransactionStatus, TransactionType } from '../api/types'
+import { currentLocale, i18n } from '../i18n'
+import type { Resources } from '../i18n/resources'
+
+type FailureCode = keyof Resources['common']['failureReason']
 
 const TIME_ZONE = 'Europe/Istanbul'
 
-const moneyFormatters = new Map<Currency, Intl.NumberFormat>()
+const numberFormats = new Map<string, Intl.NumberFormat>()
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
+
+function numberFormat(key: string, options: Intl.NumberFormatOptions) {
+  const locale = currentLocale()
+  const cacheKey = `${locale}:${key}`
+  let format = numberFormats.get(cacheKey)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options)
+    numberFormats.set(cacheKey, format)
+  }
+  return format
+}
+
+function dateFormat(key: string, options: Intl.DateTimeFormatOptions) {
+  const locale = currentLocale()
+  const cacheKey = `${locale}:${key}`
+  let format = dateFormats.get(cacheKey)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, ...options })
+    dateFormats.set(cacheKey, format)
+  }
+  return format
+}
 
 /** Formats the decimal string as is; Intl accepts numeric strings, so no float rounding happens on the way. */
 export function formatMoney(amount: Money, currency: Currency): string {
-  let formatter = moneyFormatters.get(currency)
-  if (!formatter) {
-    formatter = new Intl.NumberFormat('tr-TR', { style: 'currency', currency, minimumFractionDigits: 2 })
-    moneyFormatters.set(currency, formatter)
-  }
-  return formatter.format(amount as unknown as number)
+  return numberFormat(`money:${currency}`, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: 2,
+  }).format(amount as unknown as number)
 }
 
 export function formatNumber(amount: Money): string {
-  return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return numberFormat('number', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     .format(amount as unknown as number)
 }
 
-const dateTime = new Intl.DateTimeFormat('tr-TR', {
-  timeZone: TIME_ZONE, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-})
-const dateOnly = new Intl.DateTimeFormat('tr-TR', { timeZone: TIME_ZONE, day: '2-digit', month: 'short', year: 'numeric' })
+export const formatDateTime = (iso: string) =>
+  dateFormat('dateTime', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    .format(new Date(iso))
 
-export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
-export const formatDate = (isoDate: string) => dateOnly.format(new Date(`${isoDate}T12:00:00Z`))
+export const formatDate = (isoDate: string) =>
+  dateFormat('date', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${isoDate}T12:00:00Z`))
 
 export function todayIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date())
@@ -37,28 +63,15 @@ export function daysAgoIso(days: number): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(date)
 }
 
-export const typeLabel: Record<TransactionType, string> = {
-  DEPOSIT: 'Para yatırma',
-  WITHDRAWAL: 'Para çekme',
-  TRANSFER: 'Transfer',
-}
+export const typeLabel = (type: TransactionType) => i18n.t(`transactionType.${type}`)
 
-export const statusLabel: Record<TransactionStatus, string> = {
-  PENDING: 'Beklemede',
-  SUCCESS: 'Başarılı',
-  FAILED: 'Başarısız',
-}
+export const statusLabel = (status: TransactionStatus) => i18n.t(`transactionStatus.${status}`)
 
-export const failureLabel: Record<string, string> = {
-  INSUFFICIENT_FUNDS: 'Yetersiz bakiye',
-  ACCOUNT_INACTIVE: 'Hesap pasif',
-  CURRENCY_MISMATCH: 'Para birimi uyuşmuyor',
-  AMOUNT_LIMIT_EXCEEDED: 'İşlem limiti aşıldı',
-  LOCK_TIMEOUT: 'Hesap meşguldü',
-  PROCESSING_TIMEOUT: 'Zaman aşımı',
-  INTERNAL_ERROR: 'Sistem hatası',
+/** Undefined for a code the UI has no text for, so callers can fall back to the server's reason. */
+export function failureLabel(code: string): string | undefined {
+  return i18n.exists(`failureReason.${code}`) ? i18n.t(`failureReason.${code as FailureCode}`) : undefined
 }
 
 export function maskedAccount(accountNumber: string | null): string {
-  return accountNumber ?? 'Kasa'
+  return accountNumber ?? i18n.t('cashAccount')
 }

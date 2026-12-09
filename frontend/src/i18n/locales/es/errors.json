@@ -1,0 +1,32 @@
+{
+  "code": {
+    "INVALID_CREDENTIALS": "El nombre de usuario o la contraseña no son correctos.",
+    "UNAUTHORIZED": "Su sesión ha caducado. Vuelva a iniciar sesión.",
+    "FORBIDDEN": "No tiene permiso para realizar esta acción.",
+    "ACCOUNT_NOT_FOUND": "No se ha encontrado ninguna cuenta con este número.",
+    "CUSTOMER_NOT_FOUND": "No se ha encontrado el cliente.",
+    "TRANSACTION_NOT_FOUND": "No se ha encontrado la transacción.",
+    "NOT_FOUND": "No se ha encontrado el registro solicitado.",
+    "EMAIL_ALREADY_EXISTS": "Ya existe un cliente con esta dirección de correo electrónico.",
+    "USERNAME_ALREADY_EXISTS": "Este nombre de usuario ya está en uso.",
+    "INSUFFICIENT_FUNDS": "El saldo de la cuenta no es suficiente para este importe.",
+    "ACCOUNT_INACTIVE": "Una de las cuentas está inactiva.",
+    "CURRENCY_MISMATCH": "La cuenta de origen y la de destino deben usar la misma moneda.",
+    "SAME_ACCOUNT": "La cuenta de origen y la de destino no pueden ser la misma.",
+    "AMOUNT_LIMIT_EXCEEDED": "El importe supera el límite por transacción.",
+    "IDEMPOTENCY_KEY_REUSED": "Esta clave de transacción ya se usó para otra solicitud. Vuelva a abrir el formulario.",
+    "IDEMPOTENCY_KEY_MISSING": "No se envió la clave de transacción. Vuelva a abrir el formulario e inténtelo de nuevo.",
+    "TRANSACTION_IN_PROGRESS": "La misma transacción sigue en curso. Vuelva a comprobarlo en unos segundos.",
+    "LOCK_TIMEOUT": "La cuenta está ocupada con otra transacción. Inténtelo de nuevo.",
+    "PROCESSING_TIMEOUT": "La transacción no terminó a tiempo. Compruebe el resultado en el historial de transacciones.",
+    "CONCURRENT_MODIFICATION": "Otra persona ha modificado este registro. Vuelva a cargar la página.",
+    "VALIDATION_FAILED": "Algunos campos no son válidos.",
+    "MALFORMED_REQUEST": "No se pudo leer la solicitud. Vuelva a cargar la página e inténtelo de nuevo.",
+    "METHOD_NOT_ALLOWED": "Esta solicitud no está admitida.",
+    "TOO_MANY_REQUESTS": "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
+    "INTERNAL_ERROR": "Se ha producido un error inesperado en el servidor. Inténtelo de nuevo."
+  },
+  "network": "No se pudo conectar con el servidor. Compruebe su conexión.",
+  "serverUnavailable": "El servidor no responde en este momento. Inténtelo de nuevo en breve.",
+  "unexpected": "Se ha producido un error inesperado."
+}

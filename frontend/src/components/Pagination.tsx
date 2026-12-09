@@ -1,4 +1,5 @@
 import { TablePagination } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 
 interface PaginationProps {
   page: number
@@ -12,6 +13,7 @@ const PAGE_SIZES = [10, 20, 50, 100]
 
 /** Server-side paging: the API returns one page, this only renders the controls. */
 export function Pagination({ page, size, totalElements, onPageChange, onSizeChange }: PaginationProps) {
+  const { t } = useTranslation()
   if (totalElements === 0) return null
   return (
     <TablePagination
@@ -22,9 +24,9 @@ export function Pagination({ page, size, totalElements, onPageChange, onSizeChan
       rowsPerPageOptions={onSizeChange ? PAGE_SIZES : [size]}
       onPageChange={(_, next) => onPageChange(next)}
       onRowsPerPageChange={(event) => onSizeChange?.(Number(event.target.value))}
-      labelRowsPerPage="Sayfa başına"
-      labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
-      getItemAriaLabel={(type) => (type === 'next' ? 'Sonraki sayfa' : type === 'previous' ? 'Önceki sayfa' : type)}
+      labelRowsPerPage={t('pagination.rowsPerPage')}
+      labelDisplayedRows={({ from, to, count }) => t('pagination.displayedRows', { from, to, total: count })}
+      getItemAriaLabel={(type) => t(`pagination.${type}`)}
     />
   )
 }
