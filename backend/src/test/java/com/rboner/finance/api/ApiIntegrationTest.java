@@ -9,7 +9,10 @@ import com.rboner.finance.common.money.CurrencyCode;
 import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
+import com.rboner.finance.transaction.MoneyMovementService;
+import com.rboner.finance.transaction.TransactionDtos.DepositRequest;
 import java.io.UnsupportedEncodingException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -56,6 +59,9 @@ class ApiIntegrationTest extends IntegrationTest {
 
     @Autowired
     MockMvcTester mvc;
+
+    @Autowired
+    MoneyMovementService money;
 
     @Test
     void loginReturnsABearerTokenAndWrongPasswordsAreRejected() {
@@ -247,6 +253,25 @@ class ApiIntegrationTest extends IntegrationTest {
         assertThat(page).bodyJson().extractingPath("$.totalPages").isEqualTo(2);
         assertThat(page).bodyJson().extractingPath("$.content[0].amount").isEqualTo("20.00");
         assertThat(page).bodyJson().extractingPath("$.content[0].direction").isEqualTo("OUT");
+    }
+
+    @Test
+    void historyDateFilterCoversWholeIstanbulDaysWithBothEndsIncluded() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        clock.set("2019-03-05T23:30:00+03:00");
+        money.deposit(owner.user(), TestData.key(), new DepositRequest(account.id(), new BigDecimal("10.00"), null));
+        clock.set("2019-03-06T00:30:00+03:00");
+        money.deposit(owner.user(), TestData.key(), new DepositRequest(account.id(), new BigDecimal("20.00"), null));
+        clock.reset();
+
+        MvcTestResult page = mvc.get()
+                .uri("/api/v1/accounts/{id}/transactions?from=2019-03-05&to=2019-03-05", account.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(owner)))
+                .exchange();
+
+        assertThat(page).hasStatusOk().bodyJson().extractingPath("$.totalElements").isEqualTo(1);
+        assertThat(page).bodyJson().extractingPath("$.content[0].amount").isEqualTo("10.00");
     }
 
     @Test

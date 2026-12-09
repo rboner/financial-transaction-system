@@ -1,8 +1,10 @@
 package com.rboner.finance.transaction;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.rboner.finance.account.AccountDtos.AccountResponse;
+import com.rboner.finance.account.AccountRepository;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
@@ -32,6 +34,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ConcurrencyIntegrationTest extends IntegrationTest {
 
@@ -42,6 +45,12 @@ class ConcurrencyIntegrationTest extends IntegrationTest {
 
     @Autowired
     CustomerService customers;
+
+    @Autowired
+    AccountRepository accounts;
+
+    @Autowired
+    TransactionTemplate transactionTemplate;
 
     @Test
     void opposingTransfersBetweenTheSameAccountsNeitherDeadlockNorLoseMoney() throws Exception {
@@ -142,6 +151,37 @@ class ConcurrencyIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aWithdrawalThatCannotLockItsAccountInTimeIsRecordedAsLockTimeout() throws Exception {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.fundedAccount(owner, "100.00");
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+
+        try (ExecutorService pool = Executors.newSingleThreadExecutor()) {
+            Future<?> otherPosting = pool.submit(() -> transactionTemplate.executeWithoutResult(status -> {
+                accounts.findByIdForUpdate(account.id()).orElseThrow();
+                locked.countDown();
+                awaitQuietly(release);
+            }));
+            try {
+                assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
+                assertThatThrownBy(() -> money.withdraw(owner.user(), TestData.key(),
+                        new WithdrawalRequest(account.id(), new BigDecimal("10.00"), null)))
+                        .isInstanceOfSatisfying(MovementFailedException.class, ex -> {
+                            assertThat(ex.code()).isEqualTo(ErrorCode.LOCK_TIMEOUT);
+                            assertThat(ex.transaction().status()).isEqualTo(TransactionStatus.FAILED);
+                        });
+            } finally {
+                release.countDown();
+            }
+            otherPosting.get(10, TimeUnit.SECONDS);
+        }
+
+        assertThat(balance(account.id())).isEqualByComparingTo("100.00");
+        assertThat(ledgerBalance(account.id())).isEqualByComparingTo("100.00");
+    }
+
+    @Test
     void concurrentSignupsWithTheSameEmailCreateOneCustomerAndRejectTheRest() throws Exception {
         CurrentUser admin = data.admin();
         String email = "race_" + TestData.key().substring(0, 8) + "@example.com";
@@ -184,6 +224,14 @@ class ConcurrencyIntegrationTest extends IntegrationTest {
             for (Future<Void> future : futures) {
                 future.get(60, TimeUnit.SECONDS);
             }
+        }
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 

@@ -100,14 +100,16 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 
 | Test grubu | Neyi doğrular |
 |---|---|
-| `ConcurrencyIntegrationTest` | 16 iş parçacığıyla 200 karşılıklı transferde kilitlenme ve para kaybı olmaması, eşzamanlı çekimlerde bakiyenin eksiye düşmemesi, aynı anahtarla eşzamanlı isteklerde paranın bir kez hareket etmesi |
-| `MoneyMovementIntegrationTest` | Başarılı işlemler, başarısız işlemlerin kaydedilip bakiyeye dokunmaması, idempotency, yetki |
+| `ConcurrencyIntegrationTest` | 16 iş parçacığıyla 200 karşılıklı transferde kilitlenme ve para kaybı olmaması, eşzamanlı çekimlerde bakiyenin eksiye düşmemesi, aynı anahtarla eşzamanlı isteklerde paranın bir kez hareket etmesi, hesap kilidi zamanında alınamayan işlemin `LOCK_TIMEOUT` ile FAILED kaydedilmesi |
+| `MoneyMovementIntegrationTest` | Başarılı işlemler, başarısız işlemlerin kaydedilip bakiyeye dokunmaması, tek işlem sınırına eşit tutarın kabul edilmesi, idempotency ve anahtarın kullanıcıya özel olması, yetki |
+| `PendingTransactionSweeperIntegrationTest` | Zaman aşımını geçen PENDING işlemin `PROCESSING_TIMEOUT` ile FAILED kapatılması, tam sınırdaki işleme dokunulmaması, çalışan bir işlemin kilitlediği satırın atlanması, aynı anahtarın kapanan sonucu döndürmesi |
+| `BalanceAtIntegrationTest` | Geçmiş bir andaki bakiyeye tam o anda yapılan kaydın dahil olması, müşteri ve kasa hesabında |
 | `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi |
 | `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi |
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
 | `AuditLogIntegrationTest` | Hesap açma ve durum değişikliğinin yapanla birlikte, müşteri kaydının kişisel veri olmadan kaydedilmesi, aynı durumun tekrar verilmesinin değişiklik sayılmaması, denetim kayıtlarının değiştirilip silinememesi |
 | `MovementMetricsIntegrationTest` | Biten para hareketlerinin tür, durum ve hata koduna göre sayılması, kayıt süresinin ölçülmesi |
-| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi |
+| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi, geçmiş filtresinde `from` ve `to` günlerinin İstanbul saatine göre dahil olması |
 | `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
 | `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
 | `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının uygulanması |

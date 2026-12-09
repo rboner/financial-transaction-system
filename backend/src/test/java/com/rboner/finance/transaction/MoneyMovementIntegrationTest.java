@@ -9,6 +9,7 @@ import com.rboner.finance.account.AccountStatus;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
+import com.rboner.finance.config.AppProperties;
 import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
@@ -30,6 +31,9 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
 
     @Autowired
     AccountService accounts;
+
+    @Autowired
+    AppProperties properties;
 
     @Test
     void depositCreditsTheAccountAndWritesABalancedLedgerPosting() {
@@ -93,9 +97,12 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
 
         assertThatThrownBy(() -> money.withdraw(owner.user(), TestData.key(),
                 new WithdrawalRequest(account.id(), new BigDecimal("10.00"), null)))
-                .isInstanceOfSatisfying(ApiException.class,
-                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ACCOUNT_INACTIVE));
+                .isInstanceOfSatisfying(MovementFailedException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo(ErrorCode.ACCOUNT_INACTIVE);
+                    assertThat(ex.transaction().status()).isEqualTo(TransactionStatus.FAILED);
+                });
         assertThat(balance(account.id())).isEqualByComparingTo("100.00");
+        assertThat(countByStatus(account.id(), "FAILED")).isEqualTo(1);
     }
 
     @Test
@@ -106,19 +113,39 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
 
         assertThatThrownBy(() -> money.transfer(owner.user(), TestData.key(),
                 new TransferRequest(lira.id(), dollars.accountNumber(), new BigDecimal("10.00"), null)))
-                .isInstanceOfSatisfying(ApiException.class,
-                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.CURRENCY_MISMATCH));
+                .isInstanceOfSatisfying(MovementFailedException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo(ErrorCode.CURRENCY_MISMATCH);
+                    assertThat(ex.transaction().status()).isEqualTo(TransactionStatus.FAILED);
+                });
+        assertThat(countByStatus(lira.id(), "FAILED")).isEqualTo(1);
     }
 
     @Test
     void amountsAboveTheSingleTransactionLimitFail() {
         CustomerWithLogin owner = data.customer();
         AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        BigDecimal overLimit = properties.transactions().maxAmount().add(new BigDecimal("0.01"));
 
         assertThatThrownBy(() -> money.deposit(owner.user(), TestData.key(),
-                new DepositRequest(account.id(), new BigDecimal("1000000.01"), null)))
-                .isInstanceOfSatisfying(ApiException.class,
-                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.AMOUNT_LIMIT_EXCEEDED));
+                new DepositRequest(account.id(), overLimit, null)))
+                .isInstanceOfSatisfying(MovementFailedException.class, ex -> {
+                    assertThat(ex.code()).isEqualTo(ErrorCode.AMOUNT_LIMIT_EXCEEDED);
+                    assertThat(ex.transaction().status()).isEqualTo(TransactionStatus.FAILED);
+                });
+        assertThat(countByStatus(account.id(), "FAILED")).isEqualTo(1);
+    }
+
+    @Test
+    void anAmountEqualToTheSingleTransactionLimitIsAllowed() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        BigDecimal limit = properties.transactions().maxAmount();
+
+        TransactionResponse tx = money.deposit(owner.user(), TestData.key(),
+                new DepositRequest(account.id(), limit, null)).transaction();
+
+        assertThat(tx.status()).isEqualTo(TransactionStatus.SUCCESS);
+        assertThat(balance(account.id())).isEqualByComparingTo(limit);
     }
 
     @Test
@@ -144,6 +171,7 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.code()).isEqualTo(ErrorCode.FORBIDDEN));
         assertThat(balance(victimAccount.id())).isEqualByComparingTo("100.00");
+        assertThat(countByStatus(victimAccount.id(), "FAILED")).isZero();
     }
 
     @Test
@@ -177,16 +205,34 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void idempotencyKeysAreScopedToTheUserWhoSentThem() {
+        CustomerWithLogin first = data.customer();
+        CustomerWithLogin second = data.customer();
+        AccountResponse firstAccount = data.account(first, CurrencyCode.TRY);
+        AccountResponse secondAccount = data.account(second, CurrencyCode.TRY);
+        String sharedKey = TestData.key();
+        money.deposit(first.user(), sharedKey, new DepositRequest(firstAccount.id(), new BigDecimal("40.00"), null));
+
+        MovementOutcome outcome = money.deposit(second.user(), sharedKey,
+                new DepositRequest(secondAccount.id(), new BigDecimal("40.00"), null));
+
+        assertThat(outcome.replayed()).isFalse();
+        assertThat(balance(secondAccount.id())).isEqualByComparingTo("40.00");
+    }
+
+    @Test
     void retryingAFailedRequestReturnsTheSameFailure() {
         CustomerWithLogin owner = data.customer();
         AccountResponse account = data.account(owner, CurrencyCode.TRY);
         String key = TestData.key();
         WithdrawalRequest request = new WithdrawalRequest(account.id(), BigDecimal.TEN, null);
 
-        UUID firstId = failedTransactionId(() -> money.withdraw(owner.user(), key, request));
-        UUID retryId = failedTransactionId(() -> money.withdraw(owner.user(), key, request));
+        MovementFailedException first = recordedFailure(() -> money.withdraw(owner.user(), key, request));
+        MovementFailedException retry = recordedFailure(() -> money.withdraw(owner.user(), key, request));
 
-        assertThat(retryId).isEqualTo(firstId);
+        assertThat(first.replayed()).isFalse();
+        assertThat(retry.replayed()).isTrue();
+        assertThat(retry.transaction().id()).isEqualTo(first.transaction().id());
         assertThat(countByStatus(account.id(), "FAILED")).isEqualTo(1);
     }
 
@@ -228,11 +274,11 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
                 });
     }
 
-    private UUID failedTransactionId(Runnable call) {
+    private MovementFailedException recordedFailure(Runnable call) {
         try {
             call.run();
         } catch (MovementFailedException ex) {
-            return ex.transaction().id();
+            return ex;
         }
         throw new AssertionError("expected the movement to fail");
     }
