@@ -35,10 +35,11 @@ class AppPropertiesTest {
     }
 
     @Test
-    void anAdminPasswordOverTheBcryptByteLimitStopsStartup() {
+    void bootstrapAdminCredentialsAreNotCheckedWhenBinding() {
+        runner.withPropertyValues("app.security.bootstrap-admin.username=", "app.security.bootstrap-admin.password=")
+                .run(context -> assertThat(context).hasNotFailed());
         runner.withPropertyValues("app.security.bootstrap-admin.password=" + "ş".repeat(37))
-                .run(context -> assertThat(context).getFailure()
-                        .rootCause().hasMessageContaining("security.bootstrapAdmin.password"));
+                .run(context -> assertThat(context).hasNotFailed());
     }
 
     @EnableConfigurationProperties(AppProperties.class)

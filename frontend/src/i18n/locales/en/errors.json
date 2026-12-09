@@ -23,6 +23,9 @@
     "VALIDATION_FAILED": "Some fields are invalid.",
     "MALFORMED_REQUEST": "The request could not be read. Reload the page and try again.",
     "METHOD_NOT_ALLOWED": "This request is not supported.",
+    "BAD_REQUEST": "The request was rejected as invalid. Reload the page and try again.",
+    "NOT_ACCEPTABLE": "The server can't respond in the requested format.",
+    "UNSUPPORTED_MEDIA_TYPE": "The request was sent in an unsupported format.",
     "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
     "INTERNAL_ERROR": "An unexpected error occurred on the server. Try again."
   },

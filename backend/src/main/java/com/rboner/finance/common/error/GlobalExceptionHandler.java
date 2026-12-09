@@ -117,9 +117,9 @@ class GlobalExceptionHandler {
         HttpStatusCode status = response.getStatusCode();
         if (status.is5xxServerError()) {
             log.error("Request failed with {}", status, ex);
-        } else {
-            log.info("Request rejected with {}: {}", status, ex.getMessage());
+            return ResponseEntity.internalServerError().body(problems.create(ErrorCode.INTERNAL_ERROR));
         }
+        log.info("Request rejected with {}: {}", status, ex.getMessage());
         HttpStatus known = HttpStatus.resolve(status.value());
         String code = known != null ? known.name() : "HTTP_" + status.value();
         return ResponseEntity.status(status).headers(response.getHeaders())

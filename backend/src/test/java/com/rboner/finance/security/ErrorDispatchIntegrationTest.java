@@ -50,6 +50,16 @@ class ErrorDispatchIntegrationTest {
     }
 
     @Test
+    void aRejectedPathThatIsNotAValidUriStillGetsTheProblemBody() throws Exception {
+        HttpResponse<String> response = send("GET", "//");
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.headers().firstValue(HttpHeaders.CONTENT_TYPE))
+                .hasValue(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        assertThat(JsonPath.<String>read(response.body(), "$.code")).isEqualTo("BAD_REQUEST");
+    }
+
+    @Test
     void protectedPathsStillNeedAToken() throws Exception {
         assertThat(send("GET", "/api/v1/customers").statusCode()).isEqualTo(401);
         assertThat(send("GET", "/error").statusCode()).isEqualTo(401);

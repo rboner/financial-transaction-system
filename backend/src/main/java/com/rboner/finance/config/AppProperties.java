@@ -19,14 +19,23 @@ public record AppProperties(@Valid @NotNull Security security, @Valid @NotNull T
                             @Valid @NotNull Reporting reporting) {
 
     public record Security(@NotBlank String jwtSecret, @NotNull Duration tokenTtl,
-                           @Valid BootstrapAdmin bootstrapAdmin, List<String> corsAllowedOrigins) {
+                           BootstrapAdmin bootstrapAdmin, List<String> corsAllowedOrigins) {
 
         public Security {
             corsAllowedOrigins = List.copyOf(corsAllowedOrigins);
         }
     }
 
-    public record BootstrapAdmin(@NotBlank @Size(max = 50) String username, @NotBlank @Size(min = 8) @MaxUtf8Bytes(72) String password) {
+    /**
+     * Checked by the bootstrap only when no administrator exists, so an installation that already has one starts
+     * without these settings.
+     */
+    public record BootstrapAdmin(@NotBlank(groups = Creation.class) @Size(max = 50, groups = Creation.class) String username,
+                                 @NotBlank(groups = Creation.class) @Size(min = 8, groups = Creation.class)
+                                 @MaxUtf8Bytes(value = 72, groups = Creation.class) String password) {
+
+        public interface Creation {
+        }
     }
 
     public record Transactions(@NotNull @Positive BigDecimal maxAmount, @NotNull Duration lockTimeout,

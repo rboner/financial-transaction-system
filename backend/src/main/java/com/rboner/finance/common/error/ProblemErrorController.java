@@ -32,7 +32,7 @@ class ProblemErrorController implements ErrorController {
     ResponseEntity<ProblemDetail> error(HttpServletRequest request, HttpServletResponse response) {
         Object statusCode = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         HttpStatus status = statusCode instanceof Integer code ? HttpStatus.resolve(code) : null;
-        ProblemDetail problem = status == null || status == HttpStatus.INTERNAL_SERVER_ERROR
+        ProblemDetail problem = status == null || status.is5xxServerError()
                 ? problems.create(ErrorCode.INTERNAL_ERROR)
                 : problems.create(status, status.name(), status.getReasonPhrase());
         String requestId = response.getHeader(RequestIdFilter.HEADER);
@@ -40,10 +40,18 @@ class ProblemErrorController implements ErrorController {
             problem.setProperty("requestId", requestId);
         }
         if (request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) instanceof String originalUri) {
-            problem.setInstance(URI.create(originalUri));
+            setInstance(problem, originalUri);
         }
         return ResponseEntity.status(problem.getStatus())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);
+    }
+
+    private static void setInstance(ProblemDetail problem, String originalUri) {
+        try {
+            problem.setInstance(URI.create(originalUri));
+        } catch (IllegalArgumentException notAUri) {
+            // A rejected path such as "//" is not a valid URI, so Spring falls back to the /error path.
+        }
     }
 }
