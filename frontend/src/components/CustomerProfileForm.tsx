@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Alert, Box, Button, Stack, TextField } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Customer } from '../api/types'
 import { fieldErrorsOf } from '../lib/errors'
@@ -13,14 +14,15 @@ interface ProfileFields {
   phone: string
 }
 
-const FIELDS: { key: keyof ProfileFields; label: string; type: string; autoComplete: string }[] = [
-  { key: 'firstName', label: 'Ad', type: 'text', autoComplete: 'given-name' },
-  { key: 'lastName', label: 'Soyad', type: 'text', autoComplete: 'family-name' },
-  { key: 'email', label: 'E-posta', type: 'email', autoComplete: 'email' },
-  { key: 'phone', label: 'Telefon', type: 'tel', autoComplete: 'tel' },
+const FIELDS: { key: keyof ProfileFields; type: string; autoComplete: string }[] = [
+  { key: 'firstName', type: 'text', autoComplete: 'given-name' },
+  { key: 'lastName', type: 'text', autoComplete: 'family-name' },
+  { key: 'email', type: 'email', autoComplete: 'email' },
+  { key: 'phone', type: 'tel', autoComplete: 'tel' },
 ]
 
 export function CustomerProfileForm({ customer }: { customer: Customer }) {
+  const { t } = useTranslation('customers')
   const queryClient = useQueryClient()
   const [form, setForm] = useState<ProfileFields>({
     firstName: customer.firstName,
@@ -50,7 +52,7 @@ export function CustomerProfileForm({ customer }: { customer: Customer }) {
           {FIELDS.map((field) => (
             <TextField
               key={field.key}
-              label={field.label}
+              label={t(`fields.${field.key}`)}
               type={field.type}
               autoComplete={field.autoComplete}
               value={form[field.key]}
@@ -64,10 +66,10 @@ export function CustomerProfileForm({ customer }: { customer: Customer }) {
           ))}
         </Box>
         <ErrorNotice error={mutation.error} />
-        {mutation.isSuccess && <Alert severity="success">Bilgiler kaydedildi.</Alert>}
+        {mutation.isSuccess && <Alert severity="success">{t('profileForm.saved')}</Alert>}
         <Box>
           <Button type="submit" variant="contained" loading={mutation.isPending}>
-            Bilgileri kaydet
+            {t('profileForm.submit')}
           </Button>
         </Box>
       </Stack>

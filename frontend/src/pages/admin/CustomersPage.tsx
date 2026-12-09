@@ -19,6 +19,7 @@ import {
   TextField,
 } from '@mui/material'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import AddIcon from '@material-symbols/svg-400/rounded/add.svg?react'
 import SearchIcon from '@material-symbols/svg-400/rounded/search.svg?react'
 import { api, type NewCustomerInput } from '../../api/endpoints'
@@ -31,6 +32,7 @@ import { fieldErrorsOf } from '../../lib/errors'
 import { formatDateTime } from '../../lib/format'
 
 export function CustomersPage() {
+  const { t } = useTranslation('customers')
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -46,11 +48,11 @@ export function CustomersPage() {
   return (
     <>
       <PageHeader
-        title="Müşteriler"
-        description="Müşteri kaydı oluşturun, hesaplarını ve işlemlerini yönetin."
+        title={t('list.title')}
+        description={t('list.description')}
         actions={
           <Button variant="contained" startIcon={<Icon symbol={AddIcon} />} onClick={() => setCreating(true)}>
-            Müşteri ekle
+            {t('list.add')}
           </Button>
         }
       />
@@ -60,7 +62,7 @@ export function CustomersPage() {
             size="small"
             fullWidth
             type="search"
-            label="Ad, soyad veya e-posta ile ara"
+            label={t('list.search')}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value)
@@ -71,18 +73,18 @@ export function CustomersPage() {
         </Box>
         <ErrorNotice error={customers.error} />
         {customers.isSuccess && rows.length === 0 ? (
-          <EmptyState title={search ? 'Aramaya uyan müşteri yok' : 'Henüz müşteri yok'}>
-            {!search && 'İlk müşteriyi eklemek için sağ üstteki butonu kullanın.'}
+          <EmptyState title={search ? t('list.noMatches') : t('list.empty')}>
+            {!search && t('list.emptyHint')}
           </EmptyState>
         ) : (
           <TableContainer>
             <Table size="small" sx={LEDGER_TABLE_SX}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Ad soyad</TableCell>
-                  <TableCell>E-posta</TableCell>
-                  <TableCell>Telefon</TableCell>
-                  <TableCell>Kayıt tarihi</TableCell>
+                  <TableCell>{t('list.columns.name')}</TableCell>
+                  <TableCell>{t('fields.email')}</TableCell>
+                  <TableCell>{t('fields.phone')}</TableCell>
+                  <TableCell>{t('list.columns.registeredAt')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -127,16 +129,17 @@ export function CustomersPage() {
 
 const EMPTY_CUSTOMER: NewCustomerInput = { firstName: '', lastName: '', email: '', phone: '', username: '', password: '' }
 
-const NEW_CUSTOMER_FIELDS: { key: keyof NewCustomerInput; label: string; type?: string; hint?: string; half?: boolean }[] = [
-  { key: 'firstName', label: 'Ad', half: true },
-  { key: 'lastName', label: 'Soyad', half: true },
-  { key: 'email', label: 'E-posta', type: 'email' },
-  { key: 'phone', label: 'Telefon (isteğe bağlı)', type: 'tel' },
-  { key: 'username', label: 'Kullanıcı adı', hint: 'Harf, rakam, nokta veya tire', half: true },
-  { key: 'password', label: 'Geçici şifre', type: 'password', hint: 'En az 8 karakter', half: true },
+const NEW_CUSTOMER_FIELDS: { key: keyof NewCustomerInput; type?: string; hint?: 'username' | 'password'; half?: boolean }[] = [
+  { key: 'firstName', half: true },
+  { key: 'lastName', half: true },
+  { key: 'email', type: 'email' },
+  { key: 'phone', type: 'tel' },
+  { key: 'username', hint: 'username', half: true },
+  { key: 'password', type: 'password', hint: 'password', half: true },
 ]
 
 function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(['customers', 'common'])
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [form, setForm] = useState(EMPTY_CUSTOMER)
@@ -156,7 +159,7 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>Yeni müşteri</DialogTitle>
+      <DialogTitle>{t('create.title')}</DialogTitle>
       <form onSubmit={submit}>
         <DialogContent sx={{ pt: 0 }}>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
@@ -164,12 +167,12 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
               {NEW_CUSTOMER_FIELDS.map((field) => (
                 <TextField
                   key={field.key}
-                  label={field.label}
+                  label={t(`create.fields.${field.key}`)}
                   type={field.type ?? 'text'}
                   autoComplete="off"
                   value={form[field.key] ?? ''}
                   error={Boolean(errors[field.key])}
-                  helperText={errors[field.key] ?? field.hint}
+                  helperText={errors[field.key] ?? (field.hint && t(`create.hints.${field.hint}`))}
                   onChange={(event) => setForm({ ...form, [field.key]: event.target.value })}
                   sx={{ gridColumn: field.half ? 'auto' : '1 / -1' }}
                 />
@@ -180,10 +183,10 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
         <ErrorNotice error={mutation.error} />
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button color="inherit" onClick={onClose}>
-            Vazgeç
+            {t('common:actions.cancel')}
           </Button>
           <Button type="submit" variant="contained" loading={mutation.isPending}>
-            Müşteriyi oluştur
+            {t('create.submit')}
           </Button>
         </DialogActions>
       </form>

@@ -1,1 +1,52 @@
-{}
+{
+  "title": "Informes",
+  "description": {
+    "admin": "Entradas, salidas y resultados de las transacciones de toda la entidad.",
+    "customer": "Entradas, salidas y resultados de las transacciones de su cuenta."
+  },
+  "filters": {
+    "period": "Desglose"
+  },
+  "period": {
+    "DAILY": "Diario",
+    "WEEKLY": "Semanal",
+    "MONTHLY": "Mensual"
+  },
+  "noAccount": "Abra primero una cuenta para ver los informes",
+  "moneyIn": "Entradas",
+  "moneyOut": "Salidas",
+  "totals": {
+    "title": "Total de entradas y salidas",
+    "dateRange": "Del {{from}} al {{to}}",
+    "empty": "No hay transacciones en estas fechas",
+    "deposited": "Ingresado ({{currency}})",
+    "moneyIn": "Entradas ({{currency}})",
+    "withdrawn": "Retirado",
+    "net": "Neto",
+    "transferVolume": "Volumen de transferencias",
+    "transactionCount": "Número de transacciones",
+    "transactionCountValue_one": "{{total}} ({{count, number}} fallida)",
+    "transactionCountValue_many": "{{total}} ({{count, number}} fallidas)",
+    "transactionCountValue_other": "{{total}} ({{count, number}} fallidas)"
+  },
+  "chart": {
+    "title": {
+      "DAILY": "Movimientos diarios",
+      "WEEKLY": "Movimientos semanales",
+      "MONTHLY": "Movimientos mensuales"
+    }
+  },
+  "stats": {
+    "title": "Transacciones completadas y fallidas",
+    "successRate": "Tasa de éxito",
+    "successRateValue": "Tasa de éxito: {{rate}}",
+    "columns": {
+      "type": "Tipo de transacción",
+      "total": "Total",
+      "success": "Completadas",
+      "failed": "Fallidas",
+      "pending": "Pendientes"
+    },
+    "failureReasons": "Motivos de fallo"
+  }
+}

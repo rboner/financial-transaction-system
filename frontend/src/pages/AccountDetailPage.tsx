@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 import { Alert, Box, Button, Card, Link, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import BackIcon from '@material-symbols/svg-400/rounded/arrow_back.svg?react'
 import SendIcon from '@material-symbols/svg-400/rounded/send.svg?react'
 import DepositIcon from '@material-symbols/svg-400/rounded/download.svg?react'
@@ -19,6 +20,7 @@ import { formatDate, formatMoney } from '../lib/format'
 type DetailTab = 'history' | 'statement'
 
 export function AccountDetailPage() {
+  const { t } = useTranslation(['accounts', 'common'])
   const accountId = Number(useParams().accountId)
   const user = useCurrentUser()
   const queryClient = useQueryClient()
@@ -52,7 +54,7 @@ export function AccountDetailPage() {
         sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 2, color: 'text.secondary' }}
       >
         <Icon symbol={BackIcon} fontSize="small" />
-        {isAdmin ? 'Müşteriye dön' : 'Hesaplarım'}
+        {isAdmin ? t('detail.backToCustomer') : t('page.title')}
       </Link>
 
       <Card>
@@ -62,7 +64,7 @@ export function AccountDetailPage() {
               {data.name}
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
-              Kullanılabilir bakiye
+              {t('detail.availableBalance')}
             </Typography>
             <Typography variant="h4" component="p">
               {formatMoney(data.balance, data.currency)}
@@ -70,13 +72,13 @@ export function AccountDetailPage() {
           </Box>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
             <Button variant="contained" startIcon={<Icon symbol={SendIcon} />} disabled={!active} onClick={() => open('transfer')}>
-              Para gönder
+              {t('movement.action.transfer')}
             </Button>
             <Button variant="outlined" startIcon={<Icon symbol={DepositIcon} />} disabled={!active} onClick={() => open('deposit')}>
-              Para yatır
+              {t('movement.action.deposit')}
             </Button>
             <Button variant="outlined" startIcon={<Icon symbol={WithdrawIcon} />} disabled={!active} onClick={() => open('withdraw')}>
-              Para çek
+              {t('movement.action.withdraw')}
             </Button>
           </Stack>
         </Box>
@@ -96,11 +98,11 @@ export function AccountDetailPage() {
             '& strong': { color: 'text.primary', fontWeight: 'medium' },
           }}
         >
-          <span>Hesap no <strong>{data.accountNumber}</strong></span>
-          <span>Para birimi <strong>{data.currency}</strong></span>
-          <span>Açılış <strong>{formatDate(data.createdAt.slice(0, 10))}</strong></span>
+          <span>{t('detail.accountNumber')} <strong>{data.accountNumber}</strong></span>
+          <span>{t('common:fields.currency')} <strong>{data.currency}</strong></span>
+          <span>{t('detail.openedOn')} <strong>{formatDate(data.createdAt.slice(0, 10))}</strong></span>
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-            Durum <AccountStatusBadge status={data.status} />
+            {t('common:fields.status')} <AccountStatusBadge status={data.status} />
           </Box>
           {isAdmin && (
             <Button
@@ -110,13 +112,13 @@ export function AccountDetailPage() {
               loading={statusChange.isPending}
               onClick={() => statusChange.mutate(active ? 'PASSIVE' : 'ACTIVE')}
             >
-              {active ? 'Pasife al' : 'Aktifleştir'}
+              {active ? t('detail.deactivate') : t('detail.activate')}
             </Button>
           )}
         </Box>
         {!active && (
           <Alert severity="info" sx={{ m: 2, mt: 0 }}>
-            Hesap pasif. Para hareketi yapılamaz, geçmiş görüntülenebilir.
+            {t('detail.inactiveNotice')}
           </Alert>
         )}
         <ErrorNotice error={statusChange.error} />
@@ -124,8 +126,8 @@ export function AccountDetailPage() {
 
       <Card sx={{ mt: 3 }}>
         <Tabs value={tab} onChange={(_, value: DetailTab) => setTab(value)} sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}>
-          <Tab value="history" label="İşlem geçmişi" />
-          <Tab value="statement" label="Hesap ekstresi" />
+          <Tab value="history" label={t('detail.tabs.history')} />
+          <Tab value="statement" label={t('detail.tabs.statement')} />
         </Tabs>
         {tab === 'history' ? (
           <AccountHistory accountId={accountId} currency={data.currency} />

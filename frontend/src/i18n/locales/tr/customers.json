@@ -1,1 +1,45 @@
-{}
+{
+  "list": {
+    "title": "Müşteriler",
+    "description": "Müşteri kaydı oluşturun, hesaplarını ve işlemlerini yönetin.",
+    "add": "Müşteri ekle",
+    "search": "Ad, soyad veya e-posta ile ara",
+    "noMatches": "Aramaya uyan müşteri yok",
+    "empty": "Henüz müşteri yok",
+    "emptyHint": "İlk müşteriyi eklemek için sağ üstteki butonu kullanın.",
+    "columns": {
+      "name": "Ad soyad",
+      "registeredAt": "Kayıt tarihi"
+    }
+  },
+  "fields": {
+    "firstName": "Ad",
+    "lastName": "Soyad",
+    "email": "E-posta",
+    "phone": "Telefon"
+  },
+  "create": {
+    "title": "Yeni müşteri",
+    "fields": {
+      "firstName": "Ad",
+      "lastName": "Soyad",
+      "email": "E-posta",
+      "phone": "Telefon (isteğe bağlı)",
+      "username": "Kullanıcı adı",
+      "password": "Geçici şifre"
+    },
+    "hints": {
+      "username": "Harf, rakam, nokta, alt çizgi veya tire",
+      "password": "En az 8 karakter"
+    },
+    "submit": "Müşteriyi oluştur"
+  },
+  "detail": {
+    "accounts": "Hesaplar",
+    "profile": "Müşteri bilgileri"
+  },
+  "profileForm": {
+    "saved": "Bilgiler kaydedildi.",
+    "submit": "Bilgileri kaydet"
+  }
+}

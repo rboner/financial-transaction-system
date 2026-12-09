@@ -1,1 +1,43 @@
-{}
+{
+  "title": "Conciliación",
+  "description": "Comprueba la coherencia interna del libro mayor. Se ejecuta automáticamente cada noche a las 03:00.",
+  "recheck": "Volver a comprobar",
+  "result": {
+    "consistent": "El libro mayor es coherente.",
+    "inconsistent": "Se han encontrado incoherencias. Consulte los detalles a continuación.",
+    "lastChecked": "Última comprobación: {{time}}."
+  },
+  "checkResult": {
+    "passed": "Superada",
+    "failed": "No superada"
+  },
+  "checks": {
+    "balances": {
+      "title": "Los saldos de las cuentas coinciden con el libro mayor",
+      "ok": "El saldo de cada cuenta de cliente es igual a la suma de sus asientos en el libro mayor.",
+      "mismatch": "{{accountNumber}}: saldo {{storedBalance}}, libro mayor {{ledgerBalance}}"
+    },
+    "balancedTransactions": {
+      "title": "Los dos lados de cada transacción completada son iguales",
+      "ok": "Cada transacción completada tiene un cargo y un abono, y su suma es cero."
+    },
+    "failedUntouched": {
+      "title": "Las transacciones fallidas no han afectado a los saldos",
+      "ok": "Ninguna transacción fallida o pendiente tiene asientos en el libro mayor."
+    },
+    "stalePending": {
+      "title": "No hay transacciones atascadas",
+      "ok": "No hay transacciones pendientes que hayan superado el tiempo de espera.",
+      "found_one": "{{count, number}} transacción ha superado el tiempo de espera y se cerrará automáticamente.",
+      "found_many": "{{count, number}} transacciones han superado el tiempo de espera y se cerrarán automáticamente.",
+      "found_other": "{{count, number}} transacciones han superado el tiempo de espera y se cerrarán automáticamente."
+    }
+  },
+  "positions": {
+    "title": "Posiciones por moneda",
+    "customerBalances": "Saldos de clientes",
+    "cashAccount": "Cuenta de caja",
+    "ledgerTotal": "Total del libro mayor",
+    "note": "Cada importe ingresado en las cuentas de los clientes figura como salida de la cuenta de caja. Por eso, la suma de las dos columnas debe ser cero."
+  }
+}

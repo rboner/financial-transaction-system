@@ -46,6 +46,14 @@ export function formatNumber(amount: Money): string {
     .format(amount as unknown as number)
 }
 
+export const formatCount = (value: number) => numberFormat('count', { maximumFractionDigits: 0 }).format(value)
+
+export const formatCompactNumber = (value: number) => numberFormat('compact', { notation: 'compact' }).format(value)
+
+/** The API sends rates as a decimal fraction string, e.g. "0.125" for 12.5%. */
+export const formatPercent = (rate: string) =>
+  numberFormat('percent', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(rate))
+
 export const formatDateTime = (iso: string) =>
   dateFormat('dateTime', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .format(new Date(iso))

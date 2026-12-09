@@ -12,18 +12,16 @@ import {
   Typography,
 } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Trans, useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { api } from '../api/endpoints'
 import type { Account, Transaction } from '../api/types'
 import { parseAmount } from '../lib/amount'
 import { describeError, fieldErrorsOf } from '../lib/errors'
-import { formatMoney } from '../lib/format'
+import { formatMoney, formatNumber } from '../lib/format'
 
 export type MovementMode = 'deposit' | 'withdraw' | 'transfer'
 
-const TITLES: Record<MovementMode, string> = { deposit: 'Para yatır', withdraw: 'Para çek', transfer: 'Para gönder' }
-const SUBMIT_LABELS: Record<MovementMode, string> = { deposit: 'Yatır', withdraw: 'Çek', transfer: 'Gönder' }
-const DONE_VERBS: Record<MovementMode, string> = { deposit: 'yatırıldı', withdraw: 'çekildi', transfer: 'gönderildi' }
 const ACCOUNT_NUMBER = /^\d{10}$/
 
 interface MovementDialogProps {
@@ -37,6 +35,7 @@ interface MovementDialogProps {
  * again after a timeout retries the same request and the server moves the money at most once.
  */
 export function MovementDialog({ mode, account, onClose }: MovementDialogProps) {
+  const { t } = useTranslation(['accounts', 'common'])
   const queryClient = useQueryClient()
   const idempotencyKey = useRef(crypto.randomUUID()).current
   const [amountText, setAmountText] = useState('')
@@ -85,17 +84,23 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{TITLES[mode]}</DialogTitle>
+      <DialogTitle>{t(`movement.action.${mode}`)}</DialogTitle>
       {result ? (
         <>
           <DialogContent>
             <Alert severity="success">
-              {formatMoney(result.amount, result.currency)} {DONE_VERBS[mode]}. İşlem no: <strong>{result.referenceNo}</strong>
+              {t(`movement.done.${mode}`, { amount: formatMoney(result.amount, result.currency) })}{' '}
+              <Trans
+                ns="accounts"
+                i18nKey="movement.referenceNo"
+                values={{ referenceNo: result.referenceNo }}
+                components={{ strong: <strong /> }}
+              />
             </Alert>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button variant="contained" onClick={onClose}>
-              Tamam
+              {t('movement.ok')}
             </Button>
           </DialogActions>
         </>
@@ -104,11 +109,15 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
           <DialogContent sx={{ pt: 0 }}>
             <Stack spacing={2.5}>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                {account.name}, {account.accountNumber}. Bakiye {formatMoney(account.balance, account.currency)}.
+                {t('movement.accountSummary', {
+                  name: account.name,
+                  accountNumber: account.accountNumber,
+                  balance: formatMoney(account.balance, account.currency),
+                })}
               </Typography>
               {mode === 'transfer' && (
                 <TextField
-                  label="Alıcı hesap numarası"
+                  label={t('movement.recipient.label')}
                   value={targetNumber}
                   onChange={(event) => setTargetNumber(event.target.value.replace(/\D/g, '').slice(0, 10))}
                   error={targetInvalid || recipient.isError || Boolean(recipientMismatch)}
@@ -118,12 +127,14 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
                 />
               )}
               <TextField
-                label="Tutar"
+                label={t('common:fields.amount')}
                 value={amountText}
                 onChange={(event) => setAmountText(event.target.value)}
                 error={amountInvalid}
-                helperText={amountInvalid ? 'Sıfırdan büyük, en fazla iki ondalıklı bir tutar girin.' : 'Örnek: 1.250,50'}
-                placeholder="0,00"
+                helperText={
+                  amountInvalid ? t('movement.amount.invalid') : t('movement.amount.example', { example: formatNumber('1250.50') })
+                }
+                placeholder={formatNumber('0.00')}
                 autoFocus={mode !== 'transfer'}
                 slotProps={{
                   htmlInput: { inputMode: 'decimal', autoComplete: 'off' },
@@ -134,7 +145,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
                 }}
               />
               <TextField
-                label="Açıklama (isteğe bağlı)"
+                label={t('movement.descriptionLabel')}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 slotProps={{ htmlInput: { maxLength: 255 } }}
@@ -142,18 +153,28 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
               {mutation.error && (
                 <Alert severity="error">
                   {describeError(mutation.error)}
-                  {recordedFailure && <> İşlem <strong>{recordedFailure.referenceNo}</strong> numarasıyla başarısız olarak kaydedildi.</>}
-                  {canRetrySameKey && ' Aynı işlemi güvenle yeniden gönderebilirsiniz, para yalnızca bir kez hareket eder.'}
+                  {recordedFailure && (
+                    <>
+                      {' '}
+                      <Trans
+                        ns="accounts"
+                        i18nKey="movement.recordedFailure"
+                        values={{ referenceNo: recordedFailure.referenceNo }}
+                        components={{ strong: <strong /> }}
+                      />
+                    </>
+                  )}
+                  {canRetrySameKey && ` ${t('movement.retrySafe')}`}
                 </Alert>
               )}
             </Stack>
           </DialogContent>
           <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button color="inherit" onClick={onClose}>
-              Vazgeç
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" variant="contained" loading={mutation.isPending} disabled={Boolean(recordedFailure)}>
-              {canRetrySameKey ? 'Tekrar gönder' : SUBMIT_LABELS[mode]}
+              {canRetrySameKey ? t('movement.resend') : t(`movement.submit.${mode}`)}
             </Button>
           </DialogActions>
         </form>
@@ -164,11 +185,15 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
   function recipientHint() {
     if (recipient.data) {
       if (recipientMismatch) {
-        return `Bu hesap ${recipient.data.currency} hesabı. Yalnızca ${account.currency} hesaplarına gönderebilirsiniz.`
+        return t('movement.recipient.currencyMismatch', {
+          recipientCurrency: recipient.data.currency,
+          accountCurrency: account.currency,
+        })
       }
-      return `Alıcı: ${recipient.data.ownerName}${recipient.data.active ? '' : ' (hesap pasif)'}`
+      const name = recipient.data.ownerName
+      return recipient.data.active ? t('movement.recipient.owner', { name }) : t('movement.recipient.ownerInactive', { name })
     }
     if (recipient.isError) return describeError(recipient.error)
-    return '10 haneli hesap numarası'
+    return t('movement.recipient.hint')
   }
 }

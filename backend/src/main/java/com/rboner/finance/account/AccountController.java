@@ -61,7 +61,9 @@ class AccountController {
 
     @GetMapping("/accounts/lookup")
     @Operation(summary = "Find a transfer recipient by account number; the owner name is masked")
-    public AccountLookupResponse lookup(@RequestParam @Pattern(regexp = "^[0-9]{10}$") String accountNumber) {
+    public AccountLookupResponse lookup(
+            @RequestParam @Pattern(regexp = "^[0-9]{10}$", message = "{finance.validation.accountNumber}")
+            String accountNumber) {
         return accountService.lookup(accountNumber);
     }
 }

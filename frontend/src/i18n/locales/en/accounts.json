@@ -1,1 +1,94 @@
-{}
+{
+  "page": {
+    "title": "My accounts",
+    "total": "{{amount}} total"
+  },
+  "list": {
+    "empty": {
+      "title": "No accounts yet",
+      "body": "Open an account to deposit money and make transfers."
+    }
+  },
+  "open": {
+    "button": "Open account",
+    "title": "New account",
+    "nameLabel": "Account name (optional)",
+    "namePlaceholder": "Example: Savings",
+    "submit": "Open account",
+    "currencyOption": {
+      "TRY": "Turkish lira (TRY)",
+      "USD": "US dollar (USD)",
+      "EUR": "Euro (EUR)"
+    }
+  },
+  "detail": {
+    "backToCustomer": "Back to customer",
+    "availableBalance": "Available balance",
+    "accountNumber": "Account no.",
+    "openedOn": "Opened",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "inactiveNotice": "This account is inactive. Money cannot be moved, but its history is still available.",
+    "tabs": {
+      "history": "Transaction history",
+      "statement": "Statement"
+    }
+  },
+  "ledger": {
+    "transaction": "Transaction",
+    "counterparty": "Counterparty",
+    "moneyOut": "Money out",
+    "moneyIn": "Money in"
+  },
+  "history": {
+    "empty": {
+      "title": "No transactions yet",
+      "body": "Use the buttons above to make your first transaction.",
+      "filteredTitle": "No transactions match these filters",
+      "clearFilters": "Clear filters"
+    }
+  },
+  "movement": {
+    "action": {
+      "deposit": "Deposit money",
+      "withdraw": "Withdraw money",
+      "transfer": "Send money"
+    },
+    "submit": {
+      "deposit": "Deposit",
+      "withdraw": "Withdraw",
+      "transfer": "Send"
+    },
+    "done": {
+      "deposit": "{{amount}} deposited.",
+      "withdraw": "{{amount}} withdrawn.",
+      "transfer": "{{amount}} sent."
+    },
+    "referenceNo": "Reference no. <strong>{{referenceNo}}</strong>",
+    "ok": "OK",
+    "resend": "Try again",
+    "accountSummary": "{{name}}, {{accountNumber}}. Balance: {{balance}}.",
+    "recipient": {
+      "label": "Recipient account number",
+      "hint": "10-digit account number",
+      "owner": "Recipient: {{name}}",
+      "ownerInactive": "Recipient: {{name}} (account inactive)",
+      "currencyMismatch": "This is a {{recipientCurrency}} account. You can only send to {{accountCurrency}} accounts."
+    },
+    "amount": {
+      "invalid": "Enter an amount greater than zero with at most two decimal places.",
+      "example": "Example: {{example}}"
+    },
+    "descriptionLabel": "Description (optional)",
+    "recordedFailure": "The transaction was recorded as failed under reference no. <strong>{{referenceNo}}</strong>.",
+    "retrySafe": "You can safely try again. The money moves only once."
+  },
+  "statement": {
+    "openingBalance": "Opening balance",
+    "closingBalance": "Closing balance",
+    "totalMoneyIn": "Total money in",
+    "totalMoneyOut": "Total money out",
+    "failedAttempts_one": "{{count, number}} failed attempt in this period did not affect the balance",
+    "failedAttempts_other": "{{count, number}} failed attempts in this period did not affect the balance"
+  }
+}

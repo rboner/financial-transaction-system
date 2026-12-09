@@ -4,9 +4,7 @@
   "cashAccount": "Caja",
   "actions": {
     "close": "Cerrar",
-    "cancel": "Cancelar",
-    "save": "Guardar",
-    "retry": "Reintentar"
+    "cancel": "Cancelar"
   },
   "fields": {
     "account": "Cuenta",
@@ -15,7 +13,6 @@
     "currency": "Moneda",
     "date": "Fecha",
     "description": "Concepto",
-    "referenceNo": "N.º de referencia",
     "status": "Estado",
     "type": "Tipo",
     "from": "Desde",

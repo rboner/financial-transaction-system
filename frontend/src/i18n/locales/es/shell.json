@@ -1,1 +1,49 @@
-{}
+{
+  "app": {
+    "signingIn": "Iniciando sesión"
+  },
+  "menu": {
+    "label": "Menú principal",
+    "open": "Abrir el menú"
+  },
+  "nav": {
+    "accounts": "Mis cuentas",
+    "reports": "Informes",
+    "profile": "Mi perfil",
+    "customers": "Clientes",
+    "transactions": "Transacciones",
+    "reconciliation": "Conciliación",
+    "auditLog": "Registro de auditoría"
+  },
+  "appearance": {
+    "label": "Apariencia",
+    "options": {
+      "light": "Claro",
+      "system": "Sistema",
+      "dark": "Oscuro"
+    }
+  },
+  "user": {
+    "role": {
+      "admin": "Administrador",
+      "customer": "Cliente"
+    },
+    "signOut": "Cerrar sesión"
+  },
+  "login": {
+    "tagline": "Cada céntimo tiene dos lados: lo que sale por uno entra por el otro, y el total siempre es cero.",
+    "ledgerSample": {
+      "rentTransfer": "Transferencia, alquiler"
+    },
+    "footnote": "Los saldos se calculan a partir de un libro mayor que no se puede borrar.",
+    "title": "Iniciar sesión",
+    "description": "Inicie sesión para ver sus cuentas y realizar transacciones.",
+    "username": "Nombre de usuario",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión"
+  },
+  "profile": {
+    "title": "Mi perfil",
+    "description": "Mantenga actualizados sus datos de contacto."
+  }
+}

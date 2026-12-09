@@ -27,7 +27,9 @@ public final class TransactionDtos {
     }
 
     public record TransferRequest(@NotNull Long fromAccountId,
-                                  @NotNull @Pattern(regexp = "^[0-9]{10}$") String toAccountNumber,
+                                  @NotNull
+                                  @Pattern(regexp = "^[0-9]{10}$", message = "{finance.validation.accountNumber}")
+                                  String toAccountNumber,
                                   @PositiveAmount BigDecimal amount,
                                   @Size(max = 255) String description) {
     }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
 import { daysAgoIso, formatDate, formatDateTime, formatMoney, maskedAccount, typeLabel } from '../lib/format'
@@ -14,6 +15,7 @@ const PAGE_SIZE = 50
 
 /** A passbook page: carried-over balance, every ledger line with its running balance, and the closing balance. */
 export function StatementView({ accountId, currency }: { accountId: number; currency: Currency }) {
+  const { t } = useTranslation(['accounts', 'common'])
   const [from, setFrom] = useState(daysAgoIso(29))
   const [to, setTo] = useState(daysAgoIso(0))
   const [page, setPage] = useState(0)
@@ -30,37 +32,37 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
   return (
     <>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 240px))', gap: 1.5, p: 2, bgcolor: 'background.highlighted1', borderBottom: 1, borderColor: 'divider' }}>
-        <DateFilter label="Başlangıç" value={from} maxDate={to} onChange={(value) => { setFrom(value); setPage(0) }} />
-        <DateFilter label="Bitiş" value={to} minDate={from} onChange={(value) => { setTo(value); setPage(0) }} />
+        <DateFilter label={t('common:fields.from')} value={from} maxDate={to} onChange={(value) => { setFrom(value); setPage(0) }} />
+        <DateFilter label={t('common:fields.to')} value={to} minDate={from} onChange={(value) => { setTo(value); setPage(0) }} />
       </Box>
       <ErrorNotice error={statement.error} />
       {data && (
         <>
           <StatGrid
             items={[
-              { label: 'Devreden bakiye', value: money(data.openingBalance) },
-              { label: 'Toplam giren', value: money(data.totalCredits), tone: 'success' },
-              { label: 'Toplam çıkan', value: money(data.totalDebits), tone: 'error' },
-              { label: 'Kapanış bakiyesi', value: money(data.closingBalance) },
+              { label: t('statement.openingBalance'), value: money(data.openingBalance) },
+              { label: t('statement.totalMoneyIn'), value: money(data.totalCredits), tone: 'success' },
+              { label: t('statement.totalMoneyOut'), value: money(data.totalDebits), tone: 'error' },
+              { label: t('statement.closingBalance'), value: money(data.closingBalance) },
             ]}
           />
           <TableContainer>
             <Table size="small" sx={LEDGER_TABLE_SX}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Tarih</TableCell>
-                  <TableCell>İşlem</TableCell>
-                  <TableCell>Karşı hesap</TableCell>
-                  <TableCell sx={DEBIT_CELL_SX}>Çıkan</TableCell>
-                  <TableCell sx={CREDIT_CELL_SX}>Giren</TableCell>
-                  <TableCell sx={BALANCE_CELL_SX}>Bakiye</TableCell>
+                  <TableCell>{t('common:fields.date')}</TableCell>
+                  <TableCell>{t('ledger.transaction')}</TableCell>
+                  <TableCell>{t('ledger.counterparty')}</TableCell>
+                  <TableCell sx={DEBIT_CELL_SX}>{t('ledger.moneyOut')}</TableCell>
+                  <TableCell sx={CREDIT_CELL_SX}>{t('ledger.moneyIn')}</TableCell>
+                  <TableCell sx={BALANCE_CELL_SX}>{t('common:fields.balance')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {page === 0 && (
                   <TableRow sx={CARRY_ROW_SX}>
                     <TableCell>{formatDate(data.from)}</TableCell>
-                    <TableCell colSpan={4}>Devreden bakiye</TableCell>
+                    <TableCell colSpan={4}>{t('statement.openingBalance')}</TableCell>
                     <TableCell sx={BALANCE_CELL_SX}>{money(data.openingBalance)}</TableCell>
                   </TableRow>
                 )}
@@ -83,10 +85,10 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
                   <TableRow sx={CARRY_ROW_SX}>
                     <TableCell>{formatDate(data.to)}</TableCell>
                     <TableCell colSpan={4}>
-                      Kapanış bakiyesi
+                      {t('statement.closingBalance')}
                       {data.failedAttempts > 0 && (
                         <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontWeight: 'regular' }}>
-                          , dönemde {data.failedAttempts} başarısız deneme bakiyeyi etkilemedi
+                          , {t('statement.failedAttempts', { count: data.failedAttempts })}
                         </Typography>
                       )}
                     </TableCell>

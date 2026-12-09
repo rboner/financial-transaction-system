@@ -1,1 +1,95 @@
-{}
+{
+  "page": {
+    "title": "Mis cuentas",
+    "total": "{{amount}} en total"
+  },
+  "list": {
+    "empty": {
+      "title": "Aún no hay cuentas",
+      "body": "Abra una cuenta para hacer ingresos y transferencias."
+    }
+  },
+  "open": {
+    "button": "Abrir cuenta",
+    "title": "Nueva cuenta",
+    "nameLabel": "Nombre de la cuenta (opcional)",
+    "namePlaceholder": "Ejemplo: Ahorros",
+    "submit": "Abrir cuenta",
+    "currencyOption": {
+      "TRY": "Lira turca (TRY)",
+      "USD": "Dólar estadounidense (USD)",
+      "EUR": "Euro (EUR)"
+    }
+  },
+  "detail": {
+    "backToCustomer": "Volver al cliente",
+    "availableBalance": "Saldo disponible",
+    "accountNumber": "N.º de cuenta",
+    "openedOn": "Abierta el",
+    "deactivate": "Desactivar",
+    "activate": "Activar",
+    "inactiveNotice": "La cuenta está inactiva. No admite movimientos de dinero, pero puede consultar su historial.",
+    "tabs": {
+      "history": "Historial de transacciones",
+      "statement": "Extracto"
+    }
+  },
+  "ledger": {
+    "transaction": "Transacción",
+    "counterparty": "Contrapartida",
+    "moneyOut": "Salidas",
+    "moneyIn": "Entradas"
+  },
+  "history": {
+    "empty": {
+      "title": "Aún no hay transacciones",
+      "body": "Puede iniciar su primera transacción con los botones de arriba.",
+      "filteredTitle": "Ninguna transacción coincide con estos filtros",
+      "clearFilters": "Borrar filtros"
+    }
+  },
+  "movement": {
+    "action": {
+      "deposit": "Ingresar dinero",
+      "withdraw": "Retirar dinero",
+      "transfer": "Enviar dinero"
+    },
+    "submit": {
+      "deposit": "Ingresar",
+      "withdraw": "Retirar",
+      "transfer": "Enviar"
+    },
+    "done": {
+      "deposit": "Ingreso de {{amount}} realizado.",
+      "withdraw": "Retirada de {{amount}} realizada.",
+      "transfer": "Transferencia de {{amount}} realizada."
+    },
+    "referenceNo": "N.º de referencia: <strong>{{referenceNo}}</strong>",
+    "ok": "Aceptar",
+    "resend": "Volver a enviar",
+    "accountSummary": "{{name}}, {{accountNumber}}. Saldo: {{balance}}.",
+    "recipient": {
+      "label": "Número de cuenta de destino",
+      "hint": "Número de cuenta de 10 dígitos",
+      "owner": "Destinatario: {{name}}",
+      "ownerInactive": "Destinatario: {{name}} (cuenta inactiva)",
+      "currencyMismatch": "Esta es una cuenta en {{recipientCurrency}}. Solo puede enviar a cuentas en {{accountCurrency}}."
+    },
+    "amount": {
+      "invalid": "Introduzca un importe mayor que cero con dos decimales como máximo.",
+      "example": "Ejemplo: {{example}}"
+    },
+    "descriptionLabel": "Concepto (opcional)",
+    "recordedFailure": "La transacción se ha registrado como fallida con el n.º de referencia <strong>{{referenceNo}}</strong>.",
+    "retrySafe": "Puede volver a enviar la misma transacción sin riesgo: el dinero solo se moverá una vez."
+  },
+  "statement": {
+    "openingBalance": "Saldo inicial",
+    "closingBalance": "Saldo final",
+    "totalMoneyIn": "Total de entradas",
+    "totalMoneyOut": "Total de salidas",
+    "failedAttempts_one": "{{count, number}} intento fallido en el periodo no afectó al saldo",
+    "failedAttempts_many": "{{count, number}} intentos fallidos en el periodo no afectaron al saldo",
+    "failedAttempts_other": "{{count, number}} intentos fallidos en el periodo no afectaron al saldo"
+  }
+}

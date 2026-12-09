@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Card, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '../../api/endpoints'
 import { StatusBadge } from '../../components/Badges'
 import { AMOUNT_CELL_SX, CLICKABLE_ROW_SX, LEDGER_TABLE_SX } from '../../components/ledgerTableStyles'
@@ -13,6 +14,7 @@ import { TransactionDrawer } from '../../components/TransactionDrawer'
 import { formatDateTime, formatMoney, typeLabel } from '../../lib/format'
 
 export function TransactionsPage() {
+  const { t } = useTranslation(['transactions', 'common'])
   const [filters, setFilters] = useState({ ...INITIAL_FILTERS, size: 25 })
   const [selected, setSelected] = useState<string | null>(null)
   const query = toQuery(filters)
@@ -25,24 +27,24 @@ export function TransactionsPage() {
 
   return (
     <>
-      <PageHeader title="Tüm işlemler" description="Kurumdaki her para hareketi, başarısız denemeler dahil." />
+      <PageHeader title={t('allTransactions.title')} description={t('allTransactions.description')} />
       <Card>
         <TransactionFilters filters={filters} onChange={setFilters} />
         <ErrorNotice error={transactions.error} />
         {transactions.isSuccess && rows.length === 0 ? (
-          <EmptyState title="Bu filtrelere uyan işlem yok" />
+          <EmptyState title={t('allTransactions.empty')} />
         ) : (
           <TableContainer>
             <Table size="small" sx={LEDGER_TABLE_SX}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Tarih</TableCell>
-                  <TableCell>İşlem no</TableCell>
-                  <TableCell>Tür</TableCell>
-                  <TableCell>Gönderen</TableCell>
-                  <TableCell>Alıcı</TableCell>
-                  <TableCell sx={AMOUNT_CELL_SX}>Tutar</TableCell>
-                  <TableCell>Durum</TableCell>
+                  <TableCell>{t('common:fields.date')}</TableCell>
+                  <TableCell>{t('fields.referenceNo')}</TableCell>
+                  <TableCell>{t('common:fields.type')}</TableCell>
+                  <TableCell>{t('fields.sender')}</TableCell>
+                  <TableCell>{t('fields.recipient')}</TableCell>
+                  <TableCell sx={AMOUNT_CELL_SX}>{t('common:fields.amount')}</TableCell>
+                  <TableCell>{t('common:fields.status')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -59,8 +61,8 @@ export function TransactionsPage() {
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(tx.createdAt)}</TableCell>
                     <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{tx.referenceNo}</TableCell>
                     <TableCell>{typeLabel(tx.type)}</TableCell>
-                    <TableCell>{tx.type === 'DEPOSIT' ? 'Kasa' : tx.sourceAccountNumber}</TableCell>
-                    <TableCell>{tx.type === 'WITHDRAWAL' ? 'Kasa' : tx.targetAccountNumber}</TableCell>
+                    <TableCell>{tx.type === 'DEPOSIT' ? t('common:cashAccount') : tx.sourceAccountNumber}</TableCell>
+                    <TableCell>{tx.type === 'WITHDRAWAL' ? t('common:cashAccount') : tx.targetAccountNumber}</TableCell>
                     <TableCell className="amount" sx={AMOUNT_CELL_SX}>
                       {formatMoney(tx.amount, tx.currency)}
                     </TableCell>

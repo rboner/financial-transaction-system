@@ -9,6 +9,7 @@ Tüm uç noktalar `/api/v1` altındadır. Çalışan uygulamada etkileşimli dok
 - **Idempotency.** Para hareketi yapan üç POST isteği `Idempotency-Key` başlığı ister (8 ile 100 karakter arası harf, rakam, `-` veya `_`; UUID önerilir). Aynı anahtarla tekrarlanan istek ilk sonucu döner.
 - **Tarihler.** Filtrelerdeki `from` ve `to` takvim günüdür (`2026-12-01`), iki uç da dahildir ve İstanbul saatine göre yorumlanır. Yanıtlardaki zaman damgaları UTC ISO-8601'dir.
 - **Sayfalama.** `page` (0'dan başlar), `size` (1 ile 100 arası), `sort` ve `direction` (`ASC`, `DESC`). Yanıt: `content`, `page`, `size`, `totalElements`, `totalPages`.
+- **Dil.** `Accept-Language` başlığı (`tr`, `en`, `es`) doğrulama hatalarındaki alan mesajlarının dilini belirler. Başlık yoksa veya başka bir dil istenirse İngilizce döner. `code` ve `detail` dilden bağımsızdır, istemci gösterilecek metni koda göre seçer.
 - **İstek kimliği.** Her yanıt bir `X-Request-Id` başlığı taşır. Hata bildirirken bu değeri paylaşmak logları bulmayı kolaylaştırır.
 
 ## Hata biçimi

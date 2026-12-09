@@ -191,7 +191,9 @@ Arayüz React ve Material UI ile yazıldı. Renkler bileşenlerde sabit değer o
 - **Okunabilirlik.** Dolgu rengi üzerine yazılan etiketin beyaz mı siyah mı olacağı ve renkli metnin hangi tonda olacağı WCAG AA (4,5:1) kontrastına göre hesaplanır, elle seçilmez.
 - **Anlam.** Hesaptan çıkan para `error.text`, giren para `success.text` ile gösterilir. Rozetler `palette.tag` çiftlerini kullanır. Böylece koyu modda renkler kendiliğinden doğru ton alır.
 - **Görünüm.** Açık, koyu veya sistem tercihi Zustand ile tutulur ve tarayıcıda saklanır.
-- **Para hareketi formu.** Her form açılışında bir idempotency anahtarı üretilir, bağlantı koparsa aynı anahtarla yeniden gönderilir. Türkçe tutar biçimi ("1.250,50") kabul edilir.
+- **Para hareketi formu.** Her form açılışında bir idempotency anahtarı üretilir, bağlantı koparsa aynı anahtarla yeniden gönderilir. Tutar, seçilen dilin biçimiyle yazılır.
+- **Dil desteği.** Arayüz Türkçe, İngilizce ve İspanyolca çalışır (i18next). İlk açılışta tarayıcının dili seçilir, desteklenmeyen bir dilde Türkçe açılır. Seçim tarayıcıda saklanır. Metinler ekran gruplarına ayrılmış JSON dosyalarındadır (`src/i18n/locales`). Türkçe dosyalar kaynaktır: anahtarlar onlardan tiplenir, olmayan bir anahtar derlemeyi bozar. Bir test de İngilizce ve İspanyolcanın aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu denetler.
+- **Biçimler.** Para, sayı ve tarih seçilen dilin biçimiyle gösterilir. Saat dilimi her dilde İstanbul'dur, çünkü raporlardaki gün sınırı kurumun gün sınırıdır. Tutar girişi dilin ayraçlarını kullanır: Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50". Hata kodlarının metni arayüzdedir. Sunucudan gelen alan doğrulama mesajları ise istekteki `Accept-Language` başlığına göre sunucuda çevrilir.
 
 ## 12. Bilinçli sınırlamalar
 

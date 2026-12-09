@@ -1,1 +1,26 @@
-{}
+{
+  "title": "Audit log",
+  "description": "Changes to customers and accounts: who made them and when. Entries cannot be deleted.",
+  "filters": {
+    "subjectType": "Record type",
+    "subjectId": "Customer or account no."
+  },
+  "empty": "No entries match these filters",
+  "columns": {
+    "occurredAt": "Time",
+    "action": "Action",
+    "subject": "Record",
+    "details": "Details",
+    "actor": "Performed by"
+  },
+  "action": {
+    "CUSTOMER_REGISTERED": "Customer created",
+    "CUSTOMER_PROFILE_UPDATED": "Customer details updated",
+    "ACCOUNT_OPENED": "Account opened",
+    "ACCOUNT_STATUS_CHANGED": "Account status changed"
+  },
+  "subjectType": {
+    "CUSTOMER": "Customer",
+    "ACCOUNT": "Account"
+  }
+}

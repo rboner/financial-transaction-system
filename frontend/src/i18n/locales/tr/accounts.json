@@ -1,1 +1,94 @@
-{}
+{
+  "page": {
+    "title": "Hesaplarım",
+    "total": "{{amount}} toplam"
+  },
+  "list": {
+    "empty": {
+      "title": "Henüz hesap yok",
+      "body": "Para yatırmak ve transfer yapmak için bir hesap açın."
+    }
+  },
+  "open": {
+    "button": "Hesap aç",
+    "title": "Yeni hesap",
+    "nameLabel": "Hesap adı (isteğe bağlı)",
+    "namePlaceholder": "Örnek: Birikim",
+    "submit": "Hesabı aç",
+    "currencyOption": {
+      "TRY": "Türk lirası (TRY)",
+      "USD": "ABD doları (USD)",
+      "EUR": "Euro (EUR)"
+    }
+  },
+  "detail": {
+    "backToCustomer": "Müşteriye dön",
+    "availableBalance": "Kullanılabilir bakiye",
+    "accountNumber": "Hesap no",
+    "openedOn": "Açılış",
+    "deactivate": "Pasife al",
+    "activate": "Aktifleştir",
+    "inactiveNotice": "Hesap pasif. Para hareketi yapılamaz, geçmiş görüntülenebilir.",
+    "tabs": {
+      "history": "İşlem geçmişi",
+      "statement": "Hesap ekstresi"
+    }
+  },
+  "ledger": {
+    "transaction": "İşlem",
+    "counterparty": "Karşı hesap",
+    "moneyOut": "Çıkan",
+    "moneyIn": "Giren"
+  },
+  "history": {
+    "empty": {
+      "title": "Henüz işlem yok",
+      "body": "İlk işlemi yukarıdaki butonlarla başlatabilirsiniz.",
+      "filteredTitle": "Bu filtrelere uyan işlem yok",
+      "clearFilters": "Filtreleri temizle"
+    }
+  },
+  "movement": {
+    "action": {
+      "deposit": "Para yatır",
+      "withdraw": "Para çek",
+      "transfer": "Para gönder"
+    },
+    "submit": {
+      "deposit": "Yatır",
+      "withdraw": "Çek",
+      "transfer": "Gönder"
+    },
+    "done": {
+      "deposit": "{{amount}} yatırıldı.",
+      "withdraw": "{{amount}} çekildi.",
+      "transfer": "{{amount}} gönderildi."
+    },
+    "referenceNo": "İşlem no: <strong>{{referenceNo}}</strong>",
+    "ok": "Tamam",
+    "resend": "Tekrar gönder",
+    "accountSummary": "{{name}}, {{accountNumber}}. Bakiye {{balance}}.",
+    "recipient": {
+      "label": "Alıcı hesap numarası",
+      "hint": "10 haneli hesap numarası",
+      "owner": "Alıcı: {{name}}",
+      "ownerInactive": "Alıcı: {{name}} (hesap pasif)",
+      "currencyMismatch": "Bu hesap {{recipientCurrency}} hesabı. Yalnızca {{accountCurrency}} hesaplarına gönderebilirsiniz."
+    },
+    "amount": {
+      "invalid": "Sıfırdan büyük, en fazla iki ondalıklı bir tutar girin.",
+      "example": "Örnek: {{example}}"
+    },
+    "descriptionLabel": "Açıklama (isteğe bağlı)",
+    "recordedFailure": "İşlem <strong>{{referenceNo}}</strong> numarasıyla başarısız olarak kaydedildi.",
+    "retrySafe": "Aynı işlemi güvenle yeniden gönderebilirsiniz, para yalnızca bir kez hareket eder."
+  },
+  "statement": {
+    "openingBalance": "Devreden bakiye",
+    "closingBalance": "Kapanış bakiyesi",
+    "totalMoneyIn": "Toplam giren",
+    "totalMoneyOut": "Toplam çıkan",
+    "failedAttempts_one": "dönemde {{count, number}} başarısız deneme bakiyeyi etkilemedi",
+    "failedAttempts_other": "dönemde {{count, number}} başarısız deneme bakiyeyi etkilemedi"
+  }
+}

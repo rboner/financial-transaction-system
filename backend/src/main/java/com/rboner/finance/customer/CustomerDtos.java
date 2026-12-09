@@ -18,9 +18,9 @@ public final class CustomerDtos {
             @NotBlank @Size(max = 100) String firstName,
             @NotBlank @Size(max = 100) String lastName,
             @NotBlank @Email @Size(max = 255) String email,
-            @Pattern(regexp = PHONE_PATTERN) String phone,
-            @NotBlank @Pattern(regexp = USERNAME_PATTERN) String username,
-            @NotBlank @Size(min = 8, max = 100) String password) {
+            @Pattern(regexp = PHONE_PATTERN, message = "{finance.validation.phone}") String phone,
+            @NotBlank @Pattern(regexp = USERNAME_PATTERN, message = "{finance.validation.username}") String username,
+            @NotBlank @Size(min = 8, max = 100, message = "{finance.validation.lengthBetween}") String password) {
 
         /** Keeps the password and personal data out of anything that logs the request. */
         @Override
@@ -33,7 +33,7 @@ public final class CustomerDtos {
             @NotBlank @Size(max = 100) String firstName,
             @NotBlank @Size(max = 100) String lastName,
             @NotBlank @Email @Size(max = 255) String email,
-            @Pattern(regexp = PHONE_PATTERN) String phone) {
+            @Pattern(regexp = PHONE_PATTERN, message = "{finance.validation.phone}") String phone) {
     }
 
     public record CustomerResponse(Long id, String firstName, String lastName, String email, String phone,

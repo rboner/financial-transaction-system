@@ -1,1 +1,42 @@
-{}
+{
+  "title": "Reconciliation",
+  "description": "Verifies that the ledger is internally consistent. Runs automatically every night at 3:00 AM.",
+  "recheck": "Check again",
+  "result": {
+    "consistent": "The ledger is consistent.",
+    "inconsistent": "Inconsistencies found. See the details below.",
+    "lastChecked": "Last checked {{time}}."
+  },
+  "checkResult": {
+    "passed": "Passed",
+    "failed": "Failed"
+  },
+  "checks": {
+    "balances": {
+      "title": "Account balances match the ledger",
+      "ok": "Every customer account's balance equals the sum of its ledger entries.",
+      "mismatch": "{{accountNumber}}: balance {{storedBalance}}, ledger {{ledgerBalance}}"
+    },
+    "balancedTransactions": {
+      "title": "Every successful transaction balances",
+      "ok": "Every successful transaction has one debit and one credit entry, and they add up to zero."
+    },
+    "failedUntouched": {
+      "title": "Failed transactions left balances untouched",
+      "ok": "No failed or pending transaction has a ledger entry."
+    },
+    "stalePending": {
+      "title": "No stuck transactions",
+      "ok": "No pending transaction is past the timeout.",
+      "found_one": "{{count, number}} transaction is past the timeout and will be closed automatically.",
+      "found_other": "{{count, number}} transactions are past the timeout and will be closed automatically."
+    }
+  },
+  "positions": {
+    "title": "Currency positions",
+    "customerBalances": "Customer balances",
+    "cashAccount": "Cash account",
+    "ledgerTotal": "Ledger total",
+    "note": "Every amount deposited into customer accounts appears as money out of the cash account. That is why the two columns must add up to zero."
+  }
+}

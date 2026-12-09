@@ -1,1 +1,45 @@
-{}
+{
+  "fields": {
+    "referenceNo": "İşlem no",
+    "sender": "Gönderen",
+    "recipient": "Alıcı"
+  },
+  "drawer": {
+    "title": "İşlem detayı",
+    "cashDeposit": "Kasa (para yatırma)",
+    "cashWithdrawal": "Kasa (para çekme)",
+    "createdAt": "Oluşturulma",
+    "completedAt": "Sonuçlanma",
+    "failureReason": "Neden",
+    "ledgerEntry": "Defter kaydı",
+    "failedNotRecorded": "İşlem başarısız olduğu için deftere kayıt yazılmadı ve bakiye değişmedi.",
+    "notCompleted": "İşlem henüz sonuçlanmadı."
+  },
+  "ledger": {
+    "doubleEntry": "Çift taraflı kayıt",
+    "debit": "Borç (çıkan)",
+    "credit": "Alacak (giren)",
+    "balanced": "İki tarafın toplamı eşit",
+    "cashAccount": "Kasa hesabı",
+    "remainingBalance": "Kalan bakiye {{amount}}",
+    "newBalance": "Yeni bakiye {{amount}}",
+    "counterAccount": "Karşı hesap"
+  },
+  "filters": {
+    "type": "İşlem türü",
+    "minAmount": "En az tutar",
+    "maxAmount": "En çok tutar",
+    "sortBy": "Sıralama",
+    "sort": {
+      "newestFirst": "En yeni önce",
+      "oldestFirst": "En eski önce",
+      "amountHighToLow": "Tutar, büyükten küçüğe",
+      "amountLowToHigh": "Tutar, küçükten büyüğe"
+    }
+  },
+  "allTransactions": {
+    "title": "Tüm işlemler",
+    "description": "Kurumdaki her para hareketi, başarısız denemeler dahil.",
+    "empty": "Bu filtrelere uyan işlem yok"
+  }
+}

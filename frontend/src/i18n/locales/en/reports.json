@@ -1,1 +1,51 @@
-{}
+{
+  "title": "Reports",
+  "description": {
+    "admin": "Money in, money out and transaction results across the institution.",
+    "customer": "Money in, money out and transaction results for your account."
+  },
+  "filters": {
+    "period": "Interval"
+  },
+  "period": {
+    "DAILY": "Daily",
+    "WEEKLY": "Weekly",
+    "MONTHLY": "Monthly"
+  },
+  "noAccount": "Open an account first to see reports",
+  "moneyIn": "Money in",
+  "moneyOut": "Money out",
+  "totals": {
+    "title": "Total money in and out",
+    "dateRange": "{{from}} to {{to}}",
+    "empty": "No transactions in this date range",
+    "deposited": "Deposited ({{currency}})",
+    "moneyIn": "Money in ({{currency}})",
+    "withdrawn": "Withdrawn",
+    "net": "Net",
+    "transferVolume": "Transfer volume",
+    "transactionCount": "Transactions",
+    "transactionCountValue_one": "{{total}} ({{count, number}} failed)",
+    "transactionCountValue_other": "{{total}} ({{count, number}} failed)"
+  },
+  "chart": {
+    "title": {
+      "DAILY": "Daily activity",
+      "WEEKLY": "Weekly activity",
+      "MONTHLY": "Monthly activity"
+    }
+  },
+  "stats": {
+    "title": "Successful and failed transactions",
+    "successRate": "Success rate",
+    "successRateValue": "Success rate: {{rate}}",
+    "columns": {
+      "type": "Transaction type",
+      "total": "Total",
+      "success": "Successful",
+      "failed": "Failed",
+      "pending": "Pending"
+    },
+    "failureReasons": "Failure reasons"
+  }
+}

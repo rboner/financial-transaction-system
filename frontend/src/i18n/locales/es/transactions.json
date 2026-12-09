@@ -1,1 +1,45 @@
-{}
+{
+  "fields": {
+    "referenceNo": "N.º de referencia",
+    "sender": "Origen",
+    "recipient": "Destino"
+  },
+  "drawer": {
+    "title": "Detalle de la transacción",
+    "cashDeposit": "Caja (ingreso)",
+    "cashWithdrawal": "Caja (retirada)",
+    "createdAt": "Fecha de creación",
+    "completedAt": "Fecha de finalización",
+    "failureReason": "Motivo",
+    "ledgerEntry": "Asiento en el libro mayor",
+    "failedNotRecorded": "Como la transacción ha fallado, no se ha registrado ningún asiento en el libro mayor y el saldo no ha cambiado.",
+    "notCompleted": "La transacción aún no ha finalizado."
+  },
+  "ledger": {
+    "doubleEntry": "Asiento de partida doble",
+    "debit": "Cargo (salida)",
+    "credit": "Abono (entrada)",
+    "balanced": "Ambos lados suman lo mismo",
+    "cashAccount": "Cuenta de caja",
+    "remainingBalance": "Saldo restante {{amount}}",
+    "newBalance": "Nuevo saldo {{amount}}",
+    "counterAccount": "Contrapartida"
+  },
+  "filters": {
+    "type": "Tipo de transacción",
+    "minAmount": "Importe mínimo",
+    "maxAmount": "Importe máximo",
+    "sortBy": "Ordenar por",
+    "sort": {
+      "newestFirst": "Más recientes primero",
+      "oldestFirst": "Más antiguas primero",
+      "amountHighToLow": "Importe, de mayor a menor",
+      "amountLowToHigh": "Importe, de menor a mayor"
+    }
+  },
+  "allTransactions": {
+    "title": "Todas las transacciones",
+    "description": "Todos los movimientos de dinero de la entidad, incluidos los intentos fallidos.",
+    "empty": "Ninguna transacción coincide con estos filtros"
+  }
+}

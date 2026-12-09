@@ -1,1 +1,45 @@
-{}
+{
+  "list": {
+    "title": "Customers",
+    "description": "Register customers and manage their accounts and transactions.",
+    "add": "Add customer",
+    "search": "Search by name or email",
+    "noMatches": "No customers match your search",
+    "empty": "No customers yet",
+    "emptyHint": "Use the button at the top right to add the first customer.",
+    "columns": {
+      "name": "Name",
+      "registeredAt": "Registered"
+    }
+  },
+  "fields": {
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email",
+    "phone": "Phone"
+  },
+  "create": {
+    "title": "New customer",
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "phone": "Phone (optional)",
+      "username": "Username",
+      "password": "Temporary password"
+    },
+    "hints": {
+      "username": "Letters, numbers, periods, underscores or hyphens",
+      "password": "At least 8 characters"
+    },
+    "submit": "Create customer"
+  },
+  "detail": {
+    "accounts": "Accounts",
+    "profile": "Customer details"
+  },
+  "profileForm": {
+    "saved": "Details saved.",
+    "submit": "Save details"
+  }
+}

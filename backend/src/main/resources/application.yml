@@ -22,6 +22,11 @@ spring:
         order_inserts: true
   flyway:
     locations: classpath:db/migration
+  messages:
+    basename: messages
+    encoding: UTF-8
+    # A language without its own file gets English, never the language the server happens to run in.
+    fallback-to-system-locale: false
   threads:
     virtual:
       enabled: true

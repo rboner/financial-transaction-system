@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Account, Currency } from '../api/types'
 import { useCurrentUser } from '../auth/AuthContext'
@@ -8,6 +9,7 @@ import { PageHeader } from '../components/PageHeader'
 import { formatMoney } from '../lib/format'
 
 export function AccountsPage() {
+  const { t } = useTranslation('accounts')
   const user = useCurrentUser()
   const customerId = user.customerId!
   const accounts = useQuery({ queryKey: ['accounts', customerId], queryFn: () => api.accounts(customerId) })
@@ -15,8 +17,12 @@ export function AccountsPage() {
   return (
     <>
       <PageHeader
-        title="Hesaplarım"
-        description={accounts.data && accounts.data.length > 0 ? totalsLine(accounts.data) : undefined}
+        title={t('page.title')}
+        description={
+          accounts.data && accounts.data.length > 0
+            ? currencyTotals(accounts.data).map((amount) => t('page.total', { amount })).join(', ')
+            : undefined
+        }
         actions={<OpenAccountButton customerId={customerId} />}
       />
       <ErrorNotice error={accounts.error} />
@@ -27,14 +33,14 @@ export function AccountsPage() {
 }
 
 /** Totals per currency, summed in integer kuruş so no float error creeps in. */
-function totalsLine(accounts: Account[]): string {
+function currencyTotals(accounts: Account[]): string[] {
   const cents = new Map<Currency, bigint>()
   for (const account of accounts) {
     const [whole, fraction = '00'] = account.balance.split('.')
     const value = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0').slice(0, 2))
     cents.set(account.currency, (cents.get(account.currency) ?? 0n) + value)
   }
-  return [...cents.entries()]
-    .map(([currency, value]) => `${formatMoney(`${value / 100n}.${String(value % 100n).padStart(2, '0')}`, currency)} toplam`)
-    .join(', ')
+  return [...cents.entries()].map(([currency, value]) =>
+    formatMoney(`${value / 100n}.${String(value % 100n).padStart(2, '0')}`, currency),
+  )
 }

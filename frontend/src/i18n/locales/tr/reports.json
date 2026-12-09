@@ -1,1 +1,51 @@
-{}
+{
+  "title": "Raporlar",
+  "description": {
+    "admin": "Kurum genelinde para girişi, çıkışı ve işlem sonuçları.",
+    "customer": "Hesabınızın para girişi, çıkışı ve işlem sonuçları."
+  },
+  "filters": {
+    "period": "Kırılım"
+  },
+  "period": {
+    "DAILY": "Günlük",
+    "WEEKLY": "Haftalık",
+    "MONTHLY": "Aylık"
+  },
+  "noAccount": "Rapor için önce bir hesap açın",
+  "moneyIn": "Giren",
+  "moneyOut": "Çıkan",
+  "totals": {
+    "title": "Toplam para girişi ve çıkışı",
+    "dateRange": "{{from}} ile {{to}} arası",
+    "empty": "Bu tarihlerde işlem yok",
+    "deposited": "Yatırılan ({{currency}})",
+    "moneyIn": "Giren ({{currency}})",
+    "withdrawn": "Çekilen",
+    "net": "Net",
+    "transferVolume": "Transfer hacmi",
+    "transactionCount": "İşlem sayısı",
+    "transactionCountValue_one": "{{total}} ({{count, number}} başarısız)",
+    "transactionCountValue_other": "{{total}} ({{count, number}} başarısız)"
+  },
+  "chart": {
+    "title": {
+      "DAILY": "Günlük hareketler",
+      "WEEKLY": "Haftalık hareketler",
+      "MONTHLY": "Aylık hareketler"
+    }
+  },
+  "stats": {
+    "title": "Başarılı ve başarısız işlemler",
+    "successRate": "Başarı oranı",
+    "successRateValue": "Başarı oranı {{rate}}",
+    "columns": {
+      "type": "İşlem türü",
+      "total": "Toplam",
+      "success": "Başarılı",
+      "failed": "Başarısız",
+      "pending": "Beklemede"
+    },
+    "failureReasons": "Başarısızlık nedenleri"
+  }
+}

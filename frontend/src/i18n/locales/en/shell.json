@@ -1,1 +1,49 @@
-{}
+{
+  "app": {
+    "signingIn": "Signing in"
+  },
+  "menu": {
+    "label": "Main menu",
+    "open": "Open menu"
+  },
+  "nav": {
+    "accounts": "My accounts",
+    "reports": "Reports",
+    "profile": "My profile",
+    "customers": "Customers",
+    "transactions": "All transactions",
+    "reconciliation": "Reconciliation",
+    "auditLog": "Audit log"
+  },
+  "appearance": {
+    "label": "Appearance",
+    "options": {
+      "light": "Light",
+      "system": "System",
+      "dark": "Dark"
+    }
+  },
+  "user": {
+    "role": {
+      "admin": "Administrator",
+      "customer": "Customer"
+    },
+    "signOut": "Sign out"
+  },
+  "login": {
+    "tagline": "Every cent has two sides. When one goes out, the other comes in, so the total is always zero.",
+    "ledgerSample": {
+      "rentTransfer": "Transfer, rent"
+    },
+    "footnote": "Balances are calculated from a ledger that cannot be erased.",
+    "title": "Sign in",
+    "description": "Sign in to view your accounts and make transactions.",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "profile": {
+    "title": "My profile",
+    "description": "Keep your contact details up to date."
+  }
+}

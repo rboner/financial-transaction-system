@@ -1,1 +1,26 @@
-{}
+{
+  "title": "Denetim kaydı",
+  "description": "Müşteri ve hesaplarda kimin neyi, ne zaman değiştirdiği. Kayıtlar silinemez.",
+  "filters": {
+    "subjectType": "Kayıt türü",
+    "subjectId": "Müşteri no veya hesap no"
+  },
+  "empty": "Bu filtrelere uyan kayıt yok",
+  "columns": {
+    "occurredAt": "Zaman",
+    "action": "İşlem",
+    "subject": "Kayıt",
+    "details": "Ayrıntı",
+    "actor": "Yapan"
+  },
+  "action": {
+    "CUSTOMER_REGISTERED": "Müşteri oluşturuldu",
+    "CUSTOMER_PROFILE_UPDATED": "Müşteri bilgileri güncellendi",
+    "ACCOUNT_OPENED": "Hesap açıldı",
+    "ACCOUNT_STATUS_CHANGED": "Hesap durumu değişti"
+  },
+  "subjectType": {
+    "CUSTOMER": "Müşteri",
+    "ACCOUNT": "Hesap"
+  }
+}

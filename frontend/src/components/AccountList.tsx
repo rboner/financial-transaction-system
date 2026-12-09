@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import AddIcon from '@material-symbols/svg-400/rounded/add.svg?react'
 import { api } from '../api/endpoints'
 import type { Account, Currency } from '../api/types'
@@ -23,17 +24,14 @@ import { AccountStatusBadge } from './Badges'
 import { Icon } from './Icon'
 import { EmptyState, ErrorNotice } from './Notice'
 
-const CURRENCY_OPTIONS: { value: Currency; label: string }[] = [
-  { value: 'TRY', label: 'Türk lirası (TRY)' },
-  { value: 'USD', label: 'ABD doları (USD)' },
-  { value: 'EUR', label: 'Euro (EUR)' },
-]
+const CURRENCY_OPTIONS: Currency[] = ['TRY', 'USD', 'EUR']
 
 export function AccountList({ accounts }: { accounts: Account[] }) {
+  const { t } = useTranslation('accounts')
   if (accounts.length === 0) {
     return (
       <Card>
-        <EmptyState title="Henüz hesap yok">Para yatırmak ve transfer yapmak için bir hesap açın.</EmptyState>
+        <EmptyState title={t('list.empty.title')}>{t('list.empty.body')}</EmptyState>
       </Card>
     )
   }
@@ -64,6 +62,7 @@ export function AccountList({ accounts }: { accounts: Account[] }) {
 }
 
 export function OpenAccountButton({ customerId }: { customerId: number }) {
+  const { t } = useTranslation(['accounts', 'common'])
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [currency, setCurrency] = useState<Currency>('TRY')
@@ -92,23 +91,28 @@ export function OpenAccountButton({ customerId }: { customerId: number }) {
           setOpen(true)
         }}
       >
-        Hesap aç
+        {t('open.button')}
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs">
-        <DialogTitle>Yeni hesap</DialogTitle>
+        <DialogTitle>{t('open.title')}</DialogTitle>
         <form onSubmit={submit}>
           <DialogContent sx={{ pt: 0 }}>
             <Stack spacing={2.5} sx={{ pt: 1 }}>
-              <TextField select label="Para birimi" value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>
+              <TextField
+                select
+                label={t('common:fields.currency')}
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as Currency)}
+              >
                 {CURRENCY_OPTIONS.map((option) => (
-                  <MenuItem key={option.value} value={option.value}>
-                    {option.label}
+                  <MenuItem key={option} value={option}>
+                    {t(`open.currencyOption.${option}`)}
                   </MenuItem>
                 ))}
               </TextField>
               <TextField
-                label="Hesap adı (isteğe bağlı)"
-                placeholder="Örnek: Birikim"
+                label={t('open.nameLabel')}
+                placeholder={t('open.namePlaceholder')}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 slotProps={{ htmlInput: { maxLength: 100 } }}
@@ -118,10 +122,10 @@ export function OpenAccountButton({ customerId }: { customerId: number }) {
           <ErrorNotice error={mutation.error} />
           <DialogActions sx={{ px: 3, pb: 2 }}>
             <Button color="inherit" onClick={() => setOpen(false)}>
-              Vazgeç
+              {t('common:actions.cancel')}
             </Button>
             <Button type="submit" variant="contained" loading={mutation.isPending}>
-              Hesabı aç
+              {t('open.submit')}
             </Button>
           </DialogActions>
         </form>

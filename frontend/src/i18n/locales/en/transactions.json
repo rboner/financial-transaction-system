@@ -1,1 +1,45 @@
-{}
+{
+  "fields": {
+    "referenceNo": "Reference no.",
+    "sender": "Sender",
+    "recipient": "Recipient"
+  },
+  "drawer": {
+    "title": "Transaction details",
+    "cashDeposit": "Cash (deposit)",
+    "cashWithdrawal": "Cash (withdrawal)",
+    "createdAt": "Created",
+    "completedAt": "Finished",
+    "failureReason": "Reason",
+    "ledgerEntry": "Ledger entry",
+    "failedNotRecorded": "The transaction failed, so nothing was written to the ledger and the balance did not change.",
+    "notCompleted": "The transaction has not finished yet."
+  },
+  "ledger": {
+    "doubleEntry": "Double-entry record",
+    "debit": "Debit (out)",
+    "credit": "Credit (in)",
+    "balanced": "Both sides balance",
+    "cashAccount": "Cash account",
+    "remainingBalance": "Remaining balance: {{amount}}",
+    "newBalance": "New balance: {{amount}}",
+    "counterAccount": "Counterparty"
+  },
+  "filters": {
+    "type": "Transaction type",
+    "minAmount": "Min amount",
+    "maxAmount": "Max amount",
+    "sortBy": "Sort by",
+    "sort": {
+      "newestFirst": "Newest first",
+      "oldestFirst": "Oldest first",
+      "amountHighToLow": "Amount, high to low",
+      "amountLowToHigh": "Amount, low to high"
+    }
+  },
+  "allTransactions": {
+    "title": "All transactions",
+    "description": "Every transaction across the institution, including failed attempts.",
+    "empty": "No transactions match these filters"
+  }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Box, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
 import { failureLabel, formatDateTime, formatMoney, maskedAccount, typeLabel } from '../lib/format'
@@ -13,6 +14,7 @@ import { TransactionFilters } from './TransactionFilters'
 import { TransactionDrawer } from './TransactionDrawer'
 
 export function AccountHistory({ accountId, currency }: { accountId: number; currency: Currency }) {
+  const { t } = useTranslation(['accounts', 'common'])
   const [filters, setFilters] = useState(INITIAL_FILTERS)
   const [selected, setSelected] = useState<string | null>(null)
   const query = toQuery(filters)
@@ -28,13 +30,13 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
       <TransactionFilters filters={filters} onChange={setFilters} />
       <ErrorNotice error={history.error} />
       {history.isSuccess && rows.length === 0 ? (
-        <EmptyState title={isFiltered(filters) ? 'Bu filtrelere uyan işlem yok' : 'Henüz işlem yok'}>
+        <EmptyState title={isFiltered(filters) ? t('history.empty.filteredTitle') : t('history.empty.title')}>
           {isFiltered(filters) ? (
             <Button size="small" onClick={() => setFilters(INITIAL_FILTERS)}>
-              Filtreleri temizle
+              {t('history.empty.clearFilters')}
             </Button>
           ) : (
-            'İlk işlemi yukarıdaki butonlarla başlatabilirsiniz.'
+            t('history.empty.body')
           )}
         </EmptyState>
       ) : (
@@ -42,12 +44,12 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
           <Table size="small" sx={LEDGER_TABLE_SX}>
             <TableHead>
               <TableRow>
-                <TableCell>Tarih</TableCell>
-                <TableCell>İşlem</TableCell>
-                <TableCell>Karşı hesap</TableCell>
-                <TableCell sx={DEBIT_CELL_SX}>Çıkan</TableCell>
-                <TableCell sx={CREDIT_CELL_SX}>Giren</TableCell>
-                <TableCell>Durum</TableCell>
+                <TableCell>{t('common:fields.date')}</TableCell>
+                <TableCell>{t('ledger.transaction')}</TableCell>
+                <TableCell>{t('ledger.counterparty')}</TableCell>
+                <TableCell sx={DEBIT_CELL_SX}>{t('ledger.moneyOut')}</TableCell>
+                <TableCell sx={CREDIT_CELL_SX}>{t('ledger.moneyIn')}</TableCell>
+                <TableCell>{t('common:fields.status')}</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>

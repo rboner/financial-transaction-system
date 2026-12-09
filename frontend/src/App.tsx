@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { Box, CircularProgress } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from './auth/AuthContext'
 import { AppLayout } from './components/AppLayout'
 import { LoadingState } from './components/Notice'
@@ -18,11 +19,12 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage').then((module) => ({
 
 export function App() {
   const { user, loading } = useAuth()
+  const { t } = useTranslation('shell')
 
   if (loading) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }} aria-busy="true">
-        <CircularProgress aria-label="Oturum açılıyor" />
+        <CircularProgress aria-label={t('app.signingIn')} />
       </Box>
     )
   }

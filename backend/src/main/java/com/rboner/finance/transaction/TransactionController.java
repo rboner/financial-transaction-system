@@ -44,6 +44,7 @@ class TransactionController {
 
     static final String IDEMPOTENCY_KEY = "Idempotency-Key";
     private static final String KEY_PATTERN = "^[A-Za-z0-9_-]{8,100}$";
+    private static final String KEY_MESSAGE = "{finance.validation.idempotencyKey}";
     private static final Map<String, String> SORTABLE = Map.of("createdAt", "createdAt", "amount", "amount");
 
     private final MoneyMovementService moneyMovementService;
@@ -62,7 +63,7 @@ class TransactionController {
     public ResponseEntity<TransactionResponse> deposit(
             CurrentUser user,
             @Parameter(description = "Client generated unique key, e.g. a UUID")
-            @RequestHeader(IDEMPOTENCY_KEY) @Pattern(regexp = KEY_PATTERN) String idempotencyKey,
+            @RequestHeader(IDEMPOTENCY_KEY) @Pattern(regexp = KEY_PATTERN, message = KEY_MESSAGE) String idempotencyKey,
             @Valid @RequestBody DepositRequest request) {
         return respond(moneyMovementService.deposit(user, idempotencyKey, request));
     }
@@ -71,7 +72,7 @@ class TransactionController {
     @Operation(summary = "Withdraw money from an account")
     public ResponseEntity<TransactionResponse> withdraw(
             CurrentUser user,
-            @RequestHeader(IDEMPOTENCY_KEY) @Pattern(regexp = KEY_PATTERN) String idempotencyKey,
+            @RequestHeader(IDEMPOTENCY_KEY) @Pattern(regexp = KEY_PATTERN, message = KEY_MESSAGE) String idempotencyKey,
             @Valid @RequestBody WithdrawalRequest request) {
         return respond(moneyMovementService.withdraw(user, idempotencyKey, request));
     }
@@ -80,7 +81,7 @@ class TransactionController {
     @Operation(summary = "Transfer money to another account by account number")
     public ResponseEntity<TransactionResponse> transfer(
             CurrentUser user,
-            @RequestHeader(IDEMPOTENCY_KEY) @Pattern(regexp = KEY_PATTERN) String idempotencyKey,
+            @RequestHeader(IDEMPOTENCY_KEY) @Pattern(regexp = KEY_PATTERN, message = KEY_MESSAGE) String idempotencyKey,
             @Valid @RequestBody TransferRequest request) {
         return respond(moneyMovementService.transfer(user, idempotencyKey, request));
     }

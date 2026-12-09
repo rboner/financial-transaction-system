@@ -4,9 +4,7 @@
   "cashAccount": "Kasa",
   "actions": {
     "close": "Kapat",
-    "cancel": "Vazgeç",
-    "save": "Kaydet",
-    "retry": "Yeniden dene"
+    "cancel": "Vazgeç"
   },
   "fields": {
     "account": "Hesap",
@@ -15,7 +13,6 @@
     "currency": "Para birimi",
     "date": "Tarih",
     "description": "Açıklama",
-    "referenceNo": "Referans no",
     "status": "Durum",
     "type": "Tür",
     "from": "Başlangıç",

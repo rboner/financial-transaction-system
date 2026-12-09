@@ -1,1 +1,26 @@
-{}
+{
+  "title": "Registro de auditoría",
+  "description": "Quién cambió qué en clientes y cuentas, y cuándo. Los registros no se pueden eliminar.",
+  "filters": {
+    "subjectType": "Tipo de registro",
+    "subjectId": "N.º de cliente o de cuenta"
+  },
+  "empty": "Ningún registro coincide con estos filtros",
+  "columns": {
+    "occurredAt": "Fecha y hora",
+    "action": "Acción",
+    "subject": "Registro",
+    "details": "Detalles",
+    "actor": "Realizado por"
+  },
+  "action": {
+    "CUSTOMER_REGISTERED": "Cliente creado",
+    "CUSTOMER_PROFILE_UPDATED": "Datos del cliente actualizados",
+    "ACCOUNT_OPENED": "Cuenta abierta",
+    "ACCOUNT_STATUS_CHANGED": "Estado de la cuenta modificado"
+  },
+  "subjectType": {
+    "CUSTOMER": "Cliente",
+    "ACCOUNT": "Cuenta"
+  }
+}

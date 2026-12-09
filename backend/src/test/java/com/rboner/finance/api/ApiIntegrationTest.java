@@ -1,6 +1,7 @@
 package com.rboner.finance.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import com.jayway.jsonpath.JsonPath;
 import com.rboner.finance.account.AccountDtos.AccountResponse;
@@ -9,18 +10,48 @@ import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
  * The HTTP contract: status codes, the problem+json error body, headers and JSON shapes.
  */
 class ApiIntegrationTest extends IntegrationTest {
+
+    private static final Map<String, Map<String, String>> CUSTOMER_FIELD_MESSAGES = Map.of(
+            "tr", Map.of(
+                    "firstName", "Bu alan boş bırakılamaz.",
+                    "lastName", "En fazla 100 karakter olabilir.",
+                    "email", "Geçerli bir e-posta adresi girin.",
+                    "username", "Kullanıcı adı 3-50 karakter olmalı; yalnızca harf (Türkçe karakterler hariç), "
+                            + "rakam, nokta, alt çizgi ve tire içerebilir.",
+                    "password", "8 ile 100 karakter arasında olmalıdır."),
+            "es", Map.of(
+                    "firstName", "Este campo no puede estar vacío.",
+                    "lastName", "Debe tener como máximo 100 caracteres.",
+                    "email", "Introduzca una dirección de correo electrónico válida.",
+                    "username", "El nombre de usuario debe tener entre 3 y 50 caracteres y solo puede contener "
+                            + "letras sin acentos ni ñ, números, puntos, guiones bajos o guiones.",
+                    "password", "Debe tener entre 8 y 100 caracteres."),
+            "en", Map.of(
+                    "firstName", "This field cannot be empty.",
+                    "lastName", "Must be at most 100 characters.",
+                    "email", "Enter a valid email address.",
+                    "username", "Username must be 3 to 50 characters and contain only unaccented letters, digits, "
+                            + "dots, underscores or hyphens.",
+                    "password", "Must be between 8 and 100 characters."));
 
     @Autowired
     MockMvcTester mvc;
@@ -69,6 +100,46 @@ class ApiIntegrationTest extends IntegrationTest {
         assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
         assertThat(result).bodyJson().extractingPath("$.errors[*].field").asArray()
                 .contains("firstName", "email", "username", "password");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "no header", textBlock = """
+            tr             | tr
+            tr-TR          | tr
+            es             | es
+            es-ES,es;q=0.9 | es
+            en             | en
+            de             | en
+            no header      | en
+            """)
+    void fieldErrorsAreInTheRequestedLanguageAndEnglishOtherwise(String acceptLanguage, String expectedLanguage) {
+        MockMvcRequestBuilder request = mvc.post().uri("/api/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"firstName": "", "lastName": "%s", "email": "not-an-email",
+                         "username": "ay", "password": "short"}
+                        """.formatted("a".repeat(101)));
+        if (acceptLanguage != null) {
+            request.header(HttpHeaders.ACCEPT_LANGUAGE, acceptLanguage);
+        }
+
+        MvcTestResult result = request.exchange();
+
+        assertThat(result).hasStatus(400);
+        assertThat(fieldMessages(result)).isEqualTo(CUSTOMER_FIELD_MESSAGES.get(expectedLanguage));
+    }
+
+    @Test
+    void parameterErrorsAreInTheRequestedLanguage() {
+        MvcTestResult result = mvc.get().uri("/api/v1/accounts/lookup?accountNumber=123")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                .header(HttpHeaders.ACCEPT_LANGUAGE, "tr")
+                .exchange();
+
+        assertThat(result).hasStatus(400);
+        assertThat(fieldMessages(result))
+                .containsExactly(entry("accountNumber", "Hesap numarası 10 haneli olmalıdır."));
     }
 
     @Test
@@ -222,9 +293,14 @@ class ApiIntegrationTest extends IntegrationTest {
         return json(result, "$.id");
     }
 
-    private static String json(MvcTestResult result, String path) {
+    private static Map<String, String> fieldMessages(MvcTestResult result) {
+        List<Map<String, String>> errors = json(result, "$.errors");
+        return errors.stream().collect(Collectors.toMap(error -> error.get("field"), error -> error.get("message")));
+    }
+
+    private static <T> T json(MvcTestResult result, String path) {
         try {
-            return JsonPath.read(result.getResponse().getContentAsString(), path);
+            return JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), path);
         } catch (UnsupportedEncodingException e) {
             throw new IllegalStateException(e);
         }

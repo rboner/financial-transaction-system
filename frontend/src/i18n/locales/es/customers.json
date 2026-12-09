@@ -1,1 +1,45 @@
-{}
+{
+  "list": {
+    "title": "Clientes",
+    "description": "Dé de alta clientes y gestione sus cuentas y transacciones.",
+    "add": "Añadir cliente",
+    "search": "Buscar por nombre, apellidos o correo electrónico",
+    "noMatches": "Ningún cliente coincide con la búsqueda",
+    "empty": "Aún no hay clientes",
+    "emptyHint": "Use el botón de la esquina superior derecha para añadir el primer cliente.",
+    "columns": {
+      "name": "Nombre y apellidos",
+      "registeredAt": "Fecha de alta"
+    }
+  },
+  "fields": {
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "email": "Correo electrónico",
+    "phone": "Teléfono"
+  },
+  "create": {
+    "title": "Nuevo cliente",
+    "fields": {
+      "firstName": "Nombre",
+      "lastName": "Apellidos",
+      "email": "Correo electrónico",
+      "phone": "Teléfono (opcional)",
+      "username": "Nombre de usuario",
+      "password": "Contraseña temporal"
+    },
+    "hints": {
+      "username": "Letras, números, puntos, guiones bajos o guiones",
+      "password": "Al menos 8 caracteres"
+    },
+    "submit": "Crear cliente"
+  },
+  "detail": {
+    "accounts": "Cuentas",
+    "profile": "Datos del cliente"
+  },
+  "profileForm": {
+    "saved": "Datos guardados.",
+    "submit": "Guardar datos"
+  }
+}

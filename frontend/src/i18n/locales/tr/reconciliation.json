@@ -1,1 +1,42 @@
-{}
+{
+  "title": "Mutabakat",
+  "description": "Defterin kendi içinde tutarlı olduğunu doğrular. Her gece 03.00'te otomatik çalışır.",
+  "recheck": "Yeniden kontrol et",
+  "result": {
+    "consistent": "Defter tutarlı.",
+    "inconsistent": "Tutarsızlık bulundu, ayrıntılar aşağıda.",
+    "lastChecked": "Son kontrol {{time}}."
+  },
+  "checkResult": {
+    "passed": "Geçti",
+    "failed": "Kaldı"
+  },
+  "checks": {
+    "balances": {
+      "title": "Hesap bakiyeleri defterle aynı",
+      "ok": "Her müşteri hesabının bakiyesi, defter kayıtlarının toplamına eşit.",
+      "mismatch": "{{accountNumber}}: bakiye {{storedBalance}}, defter {{ledgerBalance}}"
+    },
+    "balancedTransactions": {
+      "title": "Her başarılı işlemin iki tarafı eşit",
+      "ok": "Başarılı her işlemde bir borç ve bir alacak kaydı var, toplamları sıfır."
+    },
+    "failedUntouched": {
+      "title": "Başarısız işlemler bakiyeye dokunmamış",
+      "ok": "Başarısız veya bekleyen hiçbir işlemin defter kaydı yok."
+    },
+    "stalePending": {
+      "title": "Takılı kalan işlem yok",
+      "ok": "Zaman aşımını geçen bekleyen işlem bulunmuyor.",
+      "found_one": "{{count, number}} işlem zaman aşımını geçti, otomatik olarak kapatılacak.",
+      "found_other": "{{count, number}} işlem zaman aşımını geçti, otomatik olarak kapatılacak."
+    }
+  },
+  "positions": {
+    "title": "Para birimi pozisyonları",
+    "customerBalances": "Müşteri bakiyeleri",
+    "cashAccount": "Kasa hesabı",
+    "ledgerTotal": "Defter toplamı",
+    "note": "Müşterilere yatırılan her lira kasa hesabından çıkmış görünür. Bu yüzden iki sütunun toplamı sıfır olmalı."
+  }
+}

@@ -14,7 +14,7 @@ Mimari kararlar ve elenen alternatifler [docs/MIMARI.md](docs/MIMARI.md) dosyas�
 - **İşlem geçmişi.** Hesap bazlı geçmiş. Tarih aralığı, işlem türü, durum ve tutar aralığıyla filtreleme, sayfalama ve sıralama. İşlem detayında defter kayıtları.
 - **Raporlama.** Toplam para girişi ve çıkışı, günlük, haftalık ve aylık raporlar, devreden ve kapanış bakiyeli hesap ekstresi, başarılı ve başarısız işlem istatistikleri. Gün sınırları İstanbul saatine göre çizilir.
 - **Mutabakat.** Bakiyelerin defterle, işlemlerin kendi kayıtlarıyla tutarlı olduğunu doğrulayan uç nokta ve her gece çalışan kontrol.
-- **Arayüz.** Müşteri ve yönetici rolleri için Türkçe React arayüzü. Material UI üzerinde semantik renk token'larıyla kurulu, açık, koyu ve sistem görünümünü destekler.
+- **Arayüz.** Müşteri ve yönetici rolleri için React arayüzü. Türkçe, İngilizce ve İspanyolca çalışır, dil giriş ekranından ve menüden değiştirilebilir. Material UI üzerinde semantik renk token'larıyla kurulu, açık, koyu ve sistem görünümünü destekler.
 
 ## Teknolojiler
 
@@ -24,7 +24,7 @@ Mimari kararlar ve elenen alternatifler [docs/MIMARI.md](docs/MIMARI.md) dosyas�
 | Veritabanı | PostgreSQL 17, Flyway migration'ları |
 | API dokümanı | springdoc-openapi (Swagger UI) |
 | Test | JUnit 5, AssertJ, Testcontainers (gerçek PostgreSQL), MockMvc |
-| Arayüz | React 19, TypeScript, Vite, Material UI 7, MUI X Charts ve Date Pickers, TanStack Query, Zustand |
+| Arayüz | React 19, TypeScript, Vite, Material UI 7, MUI X Charts ve Date Pickers, TanStack Query, Zustand, i18next |
 | Çalıştırma | Docker, Docker Compose, nginx |
 
 ## Hızlı başlangıç (Docker)
@@ -105,14 +105,14 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi |
 | `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi |
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
-| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi |
+| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi |
 | `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
 | `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
 | `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının uygulanması |
 | `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
 | Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
-Arayüz testleri Vitest ile çalışır. Türkçe tutar biçimlerinin ("1.250,50", "50.000") doğru okunduğunu ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
+Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
 
 ```bash
 cd frontend && npm test
@@ -152,7 +152,7 @@ backend/
     common/           hata yönetimi, sayfalama, istek kimliği, para tipleri
     config/           uygulama ayarları, Jackson, OpenAPI
   src/main/resources/db/migration/   Flyway migration'ları
-frontend/             React arayüzü (src/theme: renk skalaları, token'lar, açık ve koyu palet)
+frontend/             React arayüzü (src/theme: renk skalaları, token'lar, açık ve koyu palet; src/i18n: diller ve çeviri dosyaları)
 docs/                 mimari doküman, API rehberi, OpenAPI çıktısı
 scripts/              örnek veri betiği
 ```

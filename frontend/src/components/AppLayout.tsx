@@ -11,6 +11,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Stack,
   ToggleButton,
   ToggleButtonGroup,
   Toolbar,
@@ -19,6 +20,7 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import WalletIcon from '@material-symbols/svg-400/rounded/account_balance_wallet.svg?react'
 import ChartIcon from '@material-symbols/svg-400/rounded/bar_chart.svg?react'
 import PersonIcon from '@material-symbols/svg-400/rounded/person.svg?react'
@@ -32,32 +34,35 @@ import AutoIcon from '@material-symbols/svg-400/rounded/brightness_auto.svg?reac
 import MenuIcon from '@material-symbols/svg-400/rounded/menu.svg?react'
 import HistoryIcon from '@material-symbols/svg-400/rounded/manage_history.svg?react'
 import { useAuth, useCurrentUser } from '../auth/AuthContext'
+import type { Resources } from '../i18n/resources'
 import { useColorModeStore, type ColorModePreference } from '../theme/colorModeStore'
 import { Icon, type MaterialSymbol } from './Icon'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 const DRAWER_WIDTH = 248
 
 interface NavItem {
   to: string
-  label: string
+  labelKey: keyof Resources['shell']['nav']
   icon: MaterialSymbol
 }
 
 const CUSTOMER_LINKS: NavItem[] = [
-  { to: '/hesaplar', label: 'Hesaplarım', icon: WalletIcon },
-  { to: '/raporlar', label: 'Raporlar', icon: ChartIcon },
-  { to: '/profil', label: 'Profilim', icon: PersonIcon },
+  { to: '/hesaplar', labelKey: 'accounts', icon: WalletIcon },
+  { to: '/raporlar', labelKey: 'reports', icon: ChartIcon },
+  { to: '/profil', labelKey: 'profile', icon: PersonIcon },
 ]
 
 const ADMIN_LINKS: NavItem[] = [
-  { to: '/musteriler', label: 'Müşteriler', icon: GroupIcon },
-  { to: '/islemler', label: 'Tüm işlemler', icon: ReceiptIcon },
-  { to: '/raporlar', label: 'Raporlar', icon: ChartIcon },
-  { to: '/mutabakat', label: 'Mutabakat', icon: CheckIcon },
-  { to: '/denetim', label: 'Denetim kaydı', icon: HistoryIcon },
+  { to: '/musteriler', labelKey: 'customers', icon: GroupIcon },
+  { to: '/islemler', labelKey: 'transactions', icon: ReceiptIcon },
+  { to: '/raporlar', labelKey: 'reports', icon: ChartIcon },
+  { to: '/mutabakat', labelKey: 'reconciliation', icon: CheckIcon },
+  { to: '/denetim', labelKey: 'auditLog', icon: HistoryIcon },
 ]
 
 export function AppLayout() {
+  const { t } = useTranslation('shell')
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'))
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -77,7 +82,7 @@ export function AppLayout() {
         <>
           <AppBar position="fixed" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
             <Toolbar>
-              <IconButton edge="start" aria-label="Menüyü aç" onClick={() => setMobileOpen(true)}>
+              <IconButton edge="start" aria-label={t('menu.open')} onClick={() => setMobileOpen(true)}>
                 <Icon symbol={MenuIcon} />
               </IconButton>
               <Brand />
@@ -104,6 +109,7 @@ export function AppLayout() {
 function Navigation({ onNavigate }: { onNavigate: () => void }) {
   const user = useCurrentUser()
   const { logout } = useAuth()
+  const { t } = useTranslation('shell')
   const links = user.role === 'ADMIN' ? ADMIN_LINKS : CUSTOMER_LINKS
 
   return (
@@ -111,7 +117,7 @@ function Navigation({ onNavigate }: { onNavigate: () => void }) {
       <Toolbar>
         <Brand />
       </Toolbar>
-      <List component="nav" aria-label="Ana menü" sx={{ px: 1 }}>
+      <List component="nav" aria-label={t('menu.label')} sx={{ px: 1 }}>
         {links.map((link) => (
           <ListItemButton
             key={link.to}
@@ -127,16 +133,19 @@ function Navigation({ onNavigate }: { onNavigate: () => void }) {
             <ListItemIcon sx={{ minWidth: 36 }}>
               <Icon symbol={link.icon} fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary={link.label} slotProps={{ primary: { variant: 'body2', fontWeight: 'medium' } }} />
+            <ListItemText primary={t(`nav.${link.labelKey}`)} slotProps={{ primary: { variant: 'body2', fontWeight: 'medium' } }} />
           </ListItemButton>
         ))}
       </List>
       <Box sx={{ mt: 'auto', p: 2 }}>
-        <AppearanceToggle />
+        <Stack spacing={1}>
+          <AppearanceToggle />
+          <LanguageSwitcher fullWidth />
+        </Stack>
         <Divider sx={{ my: 2 }} />
         <Typography variant="subtitle2">{user.username}</Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {user.role === 'ADMIN' ? 'Yönetici' : 'Müşteri'}
+          {t(user.role === 'ADMIN' ? 'user.role.admin' : 'user.role.customer')}
         </Typography>
         <Button
           fullWidth
@@ -146,7 +155,7 @@ function Navigation({ onNavigate }: { onNavigate: () => void }) {
           onClick={logout}
           sx={{ mt: 1.5, borderColor: 'divider' }}
         >
-          Çıkış yap
+          {t('user.signOut')}
         </Button>
       </Box>
     </Box>
@@ -183,13 +192,14 @@ export function BrandMark() {
   )
 }
 
-const APPEARANCE_OPTIONS: { value: ColorModePreference; label: string; icon: MaterialSymbol }[] = [
-  { value: 'light', label: 'Açık', icon: LightIcon },
-  { value: 'system', label: 'Sistem', icon: AutoIcon },
-  { value: 'dark', label: 'Koyu', icon: DarkIcon },
+const APPEARANCE_OPTIONS: { value: ColorModePreference; icon: MaterialSymbol }[] = [
+  { value: 'light', icon: LightIcon },
+  { value: 'system', icon: AutoIcon },
+  { value: 'dark', icon: DarkIcon },
 ]
 
 function AppearanceToggle() {
+  const { t } = useTranslation('shell')
   const { preference, setPreference } = useColorModeStore()
   return (
     <ToggleButtonGroup
@@ -197,12 +207,12 @@ function AppearanceToggle() {
       fullWidth
       size="small"
       value={preference}
-      aria-label="Görünüm"
+      aria-label={t('appearance.label')}
       onChange={(_, value: ColorModePreference | null) => value && setPreference(value)}
     >
       {APPEARANCE_OPTIONS.map((option) => (
-        <Tooltip key={option.value} title={option.label}>
-          <ToggleButton value={option.value} aria-label={option.label}>
+        <Tooltip key={option.value} title={t(`appearance.options.${option.value}`)}>
+          <ToggleButton value={option.value} aria-label={t(`appearance.options.${option.value}`)}>
             <Icon symbol={option.icon} fontSize="small" />
           </ToggleButton>
         </Tooltip>

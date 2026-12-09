@@ -22,7 +22,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface PositiveAmount {
 
-    String message() default "must be a positive amount with at most 2 decimal places";
+    String message() default "{finance.validation.amount}";
 
     Class<?>[] groups() default {};
 

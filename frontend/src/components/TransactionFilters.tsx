@@ -1,4 +1,5 @@
 import { Box, MenuItem, TextField } from '@mui/material'
+import { useTranslation } from 'react-i18next'
 import type { HistoryFilters } from '../api/endpoints'
 import { parseAmount } from '../lib/amount'
 import { DateFilter } from './DateFilter'
@@ -6,11 +7,11 @@ import { DateFilter } from './DateFilter'
 const SHOW_EMPTY_OPTION = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
 
 const SORT_OPTIONS = [
-  { value: 'createdAt:DESC', label: 'En yeni önce' },
-  { value: 'createdAt:ASC', label: 'En eski önce' },
-  { value: 'amount:DESC', label: 'Tutar, büyükten küçüğe' },
-  { value: 'amount:ASC', label: 'Tutar, küçükten büyüğe' },
-]
+  { value: 'createdAt:DESC', labelKey: 'filters.sort.newestFirst' },
+  { value: 'createdAt:ASC', labelKey: 'filters.sort.oldestFirst' },
+  { value: 'amount:DESC', labelKey: 'filters.sort.amountHighToLow' },
+  { value: 'amount:ASC', labelKey: 'filters.sort.amountLowToHigh' },
+] as const
 
 interface TransactionFiltersProps {
   filters: HistoryFilters
@@ -18,6 +19,7 @@ interface TransactionFiltersProps {
 }
 
 export function TransactionFilters({ filters, onChange }: TransactionFiltersProps) {
+  const { t } = useTranslation(['transactions', 'common'])
   const set = <K extends keyof HistoryFilters>(key: K, value: HistoryFilters[K]) => onChange({ ...filters, [key]: value, page: 0 })
 
   return (
@@ -32,37 +34,37 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
         borderColor: 'divider',
       }}
     >
-      <DateFilter label="Başlangıç" value={filters.from ?? ''} maxDate={filters.to || undefined} onChange={(value) => set('from', value)} />
-      <DateFilter label="Bitiş" value={filters.to ?? ''} minDate={filters.from || undefined} onChange={(value) => set('to', value)} />
+      <DateFilter label={t('common:fields.from')} value={filters.from ?? ''} maxDate={filters.to || undefined} onChange={(value) => set('from', value)} />
+      <DateFilter label={t('common:fields.to')} value={filters.to ?? ''} minDate={filters.from || undefined} onChange={(value) => set('to', value)} />
       <TextField
         select
         size="small"
-        label="İşlem türü"
+        label={t('filters.type')}
         value={filters.type}
         onChange={(e) => set('type', e.target.value as HistoryFilters['type'])}
         slotProps={SHOW_EMPTY_OPTION}
       >
-        <MenuItem value="">Tümü</MenuItem>
-        <MenuItem value="DEPOSIT">Para yatırma</MenuItem>
-        <MenuItem value="WITHDRAWAL">Para çekme</MenuItem>
-        <MenuItem value="TRANSFER">Transfer</MenuItem>
+        <MenuItem value="">{t('common:all')}</MenuItem>
+        <MenuItem value="DEPOSIT">{t('common:transactionType.DEPOSIT')}</MenuItem>
+        <MenuItem value="WITHDRAWAL">{t('common:transactionType.WITHDRAWAL')}</MenuItem>
+        <MenuItem value="TRANSFER">{t('common:transactionType.TRANSFER')}</MenuItem>
       </TextField>
       <TextField
         select
         size="small"
-        label="Durum"
+        label={t('common:fields.status')}
         value={filters.status}
         onChange={(e) => set('status', e.target.value as HistoryFilters['status'])}
         slotProps={SHOW_EMPTY_OPTION}
       >
-        <MenuItem value="">Tümü</MenuItem>
-        <MenuItem value="SUCCESS">Başarılı</MenuItem>
-        <MenuItem value="FAILED">Başarısız</MenuItem>
-        <MenuItem value="PENDING">Beklemede</MenuItem>
+        <MenuItem value="">{t('common:all')}</MenuItem>
+        <MenuItem value="SUCCESS">{t('common:transactionStatus.SUCCESS')}</MenuItem>
+        <MenuItem value="FAILED">{t('common:transactionStatus.FAILED')}</MenuItem>
+        <MenuItem value="PENDING">{t('common:transactionStatus.PENDING')}</MenuItem>
       </TextField>
       <TextField
         size="small"
-        label="En az tutar"
+        label={t('filters.minAmount')}
         value={filters.minAmount}
         onChange={(e) => set('minAmount', e.target.value)}
         error={Boolean(filters.minAmount) && !parseAmount(filters.minAmount!)}
@@ -70,7 +72,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
       />
       <TextField
         size="small"
-        label="En çok tutar"
+        label={t('filters.maxAmount')}
         value={filters.maxAmount}
         onChange={(e) => set('maxAmount', e.target.value)}
         error={Boolean(filters.maxAmount) && !parseAmount(filters.maxAmount!)}
@@ -79,7 +81,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
       <TextField
         select
         size="small"
-        label="Sıralama"
+        label={t('filters.sortBy')}
         value={`${filters.sort}:${filters.direction}`}
         onChange={(e) => {
           const [sort, direction] = e.target.value.split(':') as [HistoryFilters['sort'], HistoryFilters['direction']]
@@ -88,7 +90,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
       >
         {SORT_OPTIONS.map((option) => (
           <MenuItem key={option.value} value={option.value}>
-            {option.label}
+            {t(option.labelKey)}
           </MenuItem>
         ))}
       </TextField>

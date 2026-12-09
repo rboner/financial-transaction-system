@@ -1,1 +1,49 @@
-{}
+{
+  "app": {
+    "signingIn": "Oturum açılıyor"
+  },
+  "menu": {
+    "label": "Ana menü",
+    "open": "Menüyü aç"
+  },
+  "nav": {
+    "accounts": "Hesaplarım",
+    "reports": "Raporlar",
+    "profile": "Profilim",
+    "customers": "Müşteriler",
+    "transactions": "Tüm işlemler",
+    "reconciliation": "Mutabakat",
+    "auditLog": "Denetim kaydı"
+  },
+  "appearance": {
+    "label": "Görünüm",
+    "options": {
+      "light": "Açık",
+      "system": "Sistem",
+      "dark": "Koyu"
+    }
+  },
+  "user": {
+    "role": {
+      "admin": "Yönetici",
+      "customer": "Müşteri"
+    },
+    "signOut": "Çıkış yap"
+  },
+  "login": {
+    "tagline": "Her kuruşun iki tarafı var. Biri çıkarken diğeri girer, toplam hep sıfırdır.",
+    "ledgerSample": {
+      "rentTransfer": "Transfer, kira"
+    },
+    "footnote": "Bakiyeler, silinemeyen bir defterden hesaplanır.",
+    "title": "Giriş yap",
+    "description": "Hesaplarınızı görmek ve işlem yapmak için oturum açın.",
+    "username": "Kullanıcı adı",
+    "password": "Şifre",
+    "submit": "Giriş yap"
+  },
+  "profile": {
+    "title": "Profilim",
+    "description": "İletişim bilgilerinizi güncel tutun."
+  }
+}
