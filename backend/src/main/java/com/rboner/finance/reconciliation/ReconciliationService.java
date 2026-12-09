@@ -23,8 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Checks that the derived data still agrees with the ledger. The checks scan whole tables: the nightly job and the
  * admin endpoint run them, each query bounded by statement_timeout. At larger scale they belong on a read replica.
+ * REPEATABLE READ gives every query the same snapshot, so a transfer committing midway cannot show up in one check
+ * and not in another.
  */
 @Service
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class ReconciliationService {
 
     private static final Logger log = LoggerFactory.getLogger(ReconciliationService.class);
@@ -39,11 +42,6 @@ class ReconciliationService {
         this.clock = clock;
     }
 
-    /**
-     * REPEATABLE READ gives every query the same snapshot, so a transfer committing midway cannot show up in one
-     * check and not in another.
-     */
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ReconciliationReport run() {
         Instant now = clock.instant();
         List<BalanceMismatch> balanceMismatches = balanceMismatches();

@@ -8,8 +8,9 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       connection-timeout: 5000
-      # No statement may hold a pooled connection longer than this, so one runaway report cannot drain the pool.
-      connection-init-sql: SET statement_timeout = '${DB_STATEMENT_TIMEOUT:30s}'
+      # A runaway statement cannot drain the pool, and a transaction left idle by a frozen or partitioned instance
+      # is ended by PostgreSQL, so it cannot keep account locks.
+      connection-init-sql: SET statement_timeout = '${DB_STATEMENT_TIMEOUT:30s}'; SET idle_in_transaction_session_timeout = '${DB_IDLE_IN_TRANSACTION_TIMEOUT:10s}'
   jpa:
     open-in-view: false
     hibernate:

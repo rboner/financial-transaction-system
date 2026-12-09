@@ -3,6 +3,8 @@ package com.rboner.finance.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 
 import com.rboner.finance.account.AccountDtos.AccountResponse;
 import com.rboner.finance.common.error.ApiException;
@@ -24,10 +26,13 @@ import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
 import com.rboner.finance.transaction.TransactionType;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /**
  * Builds one month of history for a fresh account: a deposit, a late evening withdrawal, a transfer just after
@@ -44,6 +49,9 @@ class ReportIntegrationTest extends IntegrationTest {
 
     @Autowired
     ReportService reports;
+
+    @MockitoSpyBean
+    ReportRepository reportRepository;
 
     private CustomerWithLogin owner;
     private AccountResponse account;
@@ -125,6 +133,21 @@ class ReportIntegrationTest extends IntegrationTest {
         assertThat(statement.failedAttempts()).isEqualTo(1);
         assertThat(statement.lines()).extracting(line -> line.type())
                 .containsExactly(TransactionType.WITHDRAWAL, TransactionType.TRANSFER);
+    }
+
+    @Test
+    void statementReadsOneSnapshotWhenADepositCommitsBetweenItsQueries() {
+        clock.set("2019-03-20T12:00:00+03:00");
+        doAnswer(invocation -> {
+            CompletableFuture.runAsync(() -> money.deposit(owner.user(), TestData.key(),
+                    new DepositRequest(account.id(), amount("50.00"), null))).get(10, TimeUnit.SECONDS);
+            return invocation.callRealMethod();
+        }).when(reportRepository).ledgerTotals(any(), any(), any());
+
+        AccountStatement statement = reports.statement(owner.user(), account.id(), MARCH_1, MARCH_31, 0, 50);
+
+        assertThat(statement.openingBalance().add(statement.totalCredits()).subtract(statement.totalDebits()))
+                .isEqualByComparingTo(statement.closingBalance());
     }
 
     @Test

@@ -171,7 +171,7 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Kilitler kısa tutulur. Kayıt transaction'ında yalnızca işlem satırı ve en fazla iki müşteri hesabı kilitlenir, dış çağrı yapılmaz.
 - Sıcak kasa hesabı kilitlenmez (bkz. 4. bölüm).
 - Raporlar toplamayı veritabanında yapar ve indeksli tarih aralığıyla sınırlıdır.
-- Her bağlantıda 30 saniyelik bir sorgu zaman aşımı vardır, kaçak bir sorgu bağlantı havuzunu tüketemez.
+- Her bağlantıda 30 saniyelik bir sorgu zaman aşımı vardır, kaçak bir sorgu bağlantı havuzunu tüketemez. Sorgu çalıştırmadan 10 saniye bekleyen bir transaction'ı PostgreSQL sonlandırır. Böylece donan veya ağdan kopan bir örnek, bir hesabı kilitli tutamaz.
 - Biten para hareketleri tür, durum ve hata koduna göre sayılır, kayıt süresi ölçülür. Metrikler ve sağlık sinyalleri ayrı bir yönetim portunda (8081) Prometheus biçiminde yayınlanır. Hazırlık sinyali veritabanını da kapsar ve Compose arayüzü backend hazır olmadan başlatmaz.
 
 **Sıradaki darboğazlar ve çözümleri.**
@@ -209,7 +209,7 @@ Uygulama bilerek modüler bir monolittir. Chris Richardson'un *Microservices Pat
 | Kitaptaki desen | Durum |
 |---|---|
 | Alt alana göre ayrıştırma (bölüm 2) | Paketler iş modülleridir. ArchUnit testi modüller arası bağımlılıkları döngüsüz ve tek yönlü tutar: müşteri, hesap, işlem, rapor ve mutabakat sırasıyla. Test, `config` ile güvenlik arasındaki bir döngüyü yakaladı. |
-| Zaman aşımları (bölüm 3) | Tek uzak bağımlılık veritabanıdır: kilit zaman aşımı ve her bağlantıda sorgu zaman aşımı vardır. |
+| Zaman aşımları (bölüm 3) | Tek uzak bağımlılık veritabanıdır: kilit zaman aşımı, her bağlantıda sorgu zaman aşımı ve boşta kalan transaction zaman aşımı vardır. |
 | Anlamsal sürümleme, önce API (bölüm 3) | API `/api/v1` altında ve `1.0.0` sürümündedir. Kırıcı değişiklik `/api/v2` alır. |
 | Tekrarlanan mesajları işleme (bölüm 3) | `transactions` tablosundaki kullanıcı başına `UNIQUE (initiated_by, idempotency_key)` kısıtı tekrarlanan istekleri ayıklar. Saklanan istek parmak izi, aynı anahtarın farklı bir istekle kullanılmasını reddeder. Ayrı bir tablo yoktur (bkz. 6. bölüm). |
 | Transactional outbox (bölüm 3) | Uygulanmadı. Mesaj aracısı veya olay tüketen bir servis yok. İlk dış tüketicide, domain olayları kayıt işlemiyle aynı transaction'da bir `outbox` tablosuna yazılır ve bir yoklama yayıncısı `FOR UPDATE SKIP LOCKED` ile aracıya taşır. |

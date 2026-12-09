@@ -105,14 +105,14 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `PendingTransactionSweeperIntegrationTest` | Zaman aşımını geçen PENDING işlemin `PROCESSING_TIMEOUT` ile FAILED kapatılması, tam sınırdaki işleme dokunulmaması, çalışan bir işlemin kilitlediği satırın atlanması, aynı anahtarın kapanan sonucu döndürmesi |
 | `BalanceAtIntegrationTest` | Geçmiş bir andaki bakiyeye tam o anda yapılan kaydın dahil olması, müşteri ve kasa hesabında |
 | `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi |
-| `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi |
+| `ReportIntegrationTest` | Günlük, haftalık ve aylık kırılımlar, İstanbul saatine göre gün sınırı, ekstre bakiye denklemi, ekstrenin sorguları arasında commit olan bir para yatırmanın denklemi bozmaması |
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
 | `AuditLogIntegrationTest` | Hesap açma ve durum değişikliğinin yapanla birlikte, müşteri kaydının kişisel veri olmadan kaydedilmesi, aynı durumun tekrar verilmesinin değişiklik sayılmaması, denetim kayıtlarının değiştirilip silinememesi |
 | `MovementMetricsIntegrationTest` | Biten para hareketlerinin tür, durum ve hata koduna göre sayılması, kayıt süresinin ölçülmesi |
 | `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, token'ı olmayan veya geçersiz olan isteğe hata gövdeli 401 dönmesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi, geçmiş filtresinde `from` ve `to` günlerinin İstanbul saatine göre dahil olması |
 | `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
 | `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
-| `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının uygulanması |
+| `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının ve boşta kalan transaction sınırının uygulanması |
 | `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
 | Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama sınırları, işlem kurallarının sınır değerleri (limite eşit tutar, bakiyeye eşit tutar), İstanbul gün sınırı, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
@@ -139,6 +139,7 @@ cd frontend && npm run build && npm run lint
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Hiç yönetici yoksa ilk açılışta oluşturulan hesap |
 | `MAX_TRANSACTION_AMOUNT` | `1000000.00` | Tek işlem limiti |
 | `DB_STATEMENT_TIMEOUT` | `30s` | Tek bir veritabanı sorgusunun en uzun süresi |
+| `DB_IDLE_IN_TRANSACTION_TIMEOUT` | `10s` | Açık bir transaction'ın sorgu çalıştırmadan bekleyebileceği en uzun süre. Aşılırsa PostgreSQL bağlantıyı kapatır ve kilitler serbest kalır |
 | `MANAGEMENT_PORT` | `8081` | Sağlık ve metrik uç noktalarının portu |
 | `LOG_FORMAT` | `ecs` (Compose'da) | `ecs` ile JSON log, boş bırakılırsa düz metin |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Arayüzün backend'e doğrudan bağlandığı durumlar için izinli kökenler |

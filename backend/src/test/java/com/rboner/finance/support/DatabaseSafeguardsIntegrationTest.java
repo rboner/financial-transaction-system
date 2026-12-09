@@ -19,6 +19,11 @@ class DatabaseSafeguardsIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void everyPooledConnectionEndsTransactionsLeftIdle() {
+        assertThat(jdbc.sql("show idle_in_transaction_session_timeout").query(String.class).single()).isEqualTo("10s");
+    }
+
+    @Test
     void aStatementRunningPastTheTimeoutIsCancelled() {
         assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status -> {
             jdbc.sql("set local statement_timeout = '200ms'").update();
