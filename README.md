@@ -1,4 +1,180 @@
+<a id="english"></a>
+
+# Financial Transaction and Money Transfer System
+
+[Türkçe sürüm aşağıda](#turkce). The architecture document and the API guide in `docs/` are in Turkish.
+
+A transaction management system where customers hold balances in several accounts, deposit and withdraw money, and transfer to each other. The backend is written with Spring Boot and PostgreSQL, and a React interface comes with it.
+
+Balances are derived from a double-entry ledger. Every successful transaction writes one debit and one credit entry, and the two always add up to zero. The ledger and the transaction history cannot be deleted or changed at the database level.
+
+Architecture decisions and the alternatives that were ruled out are in [docs/MIMARI.md](docs/MIMARI.md), the endpoints in [docs/API.md](docs/API.md).
+
+## Features
+
+- **Customers and accounts.** Create, update, search and page through customers. Open TRY, USD or EUR accounts per customer. Set accounts active or inactive.
+- **Financial transactions.** Deposits, withdrawals and transfers by account number. Amount, limit, balance, currency and account status checks. Every transaction gets a unique reference number (`TRX20261209-00000042`) and a `PENDING`, `SUCCESS` or `FAILED` status.
+- **Idempotency.** Every request that moves money needs an `Idempotency-Key` header. A repeated request with the same key returns the first result, and the money never moves twice.
+- **Transaction history.** Per account, filtered by date range, type, status and amount range, with paging and sorting. Transaction detail shows the ledger entries.
+- **Reporting.** Total money in and out, daily, weekly and monthly reports, account statements with opening and closing balances, and success and failure statistics. Day boundaries follow Istanbul time.
+- **Reconciliation.** An endpoint and a nightly job that verify balances agree with the ledger and transactions with their own entries.
+- **Interface.** A React interface for customer and administrator roles. It works in Turkish, English and Spanish, and the language can be changed on the sign-in page and in the menu. Built on Material UI with semantic color tokens, with light, dark and system appearance.
+
+## Technologies
+
+| Layer | Choice |
+|---|---|
+| Backend | Java 21, Spring Boot 4.0, Spring Data JPA (Hibernate 7), Spring Security (JWT) |
+| Database | PostgreSQL 17, Flyway migrations |
+| API docs | springdoc-openapi (Swagger UI) |
+| Tests | JUnit 5, AssertJ, Testcontainers (real PostgreSQL), MockMvc |
+| Interface | React 19, TypeScript, Vite, Material UI 7, MUI X Charts and Date Pickers, TanStack Query, Zustand, i18next |
+| Running | Docker, Docker Compose, nginx |
+
+## Quick start (Docker)
+
+All you need is Docker.
+
+```bash
+docker compose up -d --build
+```
+
+Once the services are ready:
+
+| Address | What it is |
+|---|---|
+| http://localhost:3000 | Interface |
+| http://localhost:8080/swagger-ui.html | API docs (Swagger UI) |
+| http://127.0.0.1:8081/actuator/health | Health check (the readiness probe includes the database) |
+| http://127.0.0.1:8081/actuator/prometheus | Application metrics (Prometheus format) |
+
+The management port (8081) is open only on the machine's own interface and inside the Docker network. It is kept apart from the API because metric scrapers carry no credentials. The interface does not start until the backend reports ready. Backend logs are JSON (ECS) and every line carries the request id.
+
+On first start the administrator from the configuration is created: username `admin`, password `admin12345`. These values are for local trials only. Change `ADMIN_PASSWORD` and `JWT_SECRET` in any other environment.
+
+To see the interface with data, load the demo data (needs `curl` and `jq`):
+
+```bash
+scripts/demo-data.sh
+```
+
+The script creates two customers, four accounts and a few transactions, including a failed attempt. Customer logins are `ayse` / `ayse12345` and `mehmet` / `mehmet12345`.
+
+The settings Compose reads are listed in `.env.example`. Copy it to `.env` and edit it, and Compose picks it up automatically. `DB_URL` and `DB_USERNAME` are fixed in Compose, where the backend connects to the `postgres` container. Compose does not pass `JWT_TTL`, `MAX_TRANSACTION_AMOUNT` and `DB_POOL_SIZE` to the backend; set them as environment variables when you run the backend directly. If the ports are taken, change them with environment variables:
+
+```bash
+BACKEND_PORT=18080 FRONTEND_PORT=3001 docker compose up -d --build
+```
+
+## Local development
+
+The backend needs Java 21. Start the database with Docker and run the application with the Maven wrapper:
+
+```bash
+docker compose up -d postgres
+```
+
+```bash
+cd backend && ./mvnw spring-boot:run
+```
+
+The interface needs Node 22. Vite forwards `/api` requests to `http://localhost:8080`:
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+The interface opens at http://localhost:5173.
+
+## Tests
+
+Tests run in two stages. Unit tests and the architecture rules finish in seconds and need no Docker:
+
+```bash
+cd backend && ./mvnw test
+```
+
+Everything, including the integration tests:
+
+```bash
+cd backend && ./mvnw verify
+```
+
+Integration tests start a real PostgreSQL container with Testcontainers, so Docker must be running. Locking, triggers and constraints behave as in production. An in-memory database does not run `SELECT ... FOR UPDATE` and PL/pgSQL triggers the same way.
+
+| Test group | What it verifies |
+|---|---|
+| `ConcurrencyIntegrationTest` | No deadlock and no lost money across 200 opposing transfers on 16 threads, balances never going negative under concurrent withdrawals, money moving once for concurrent requests with the same key, a transaction that cannot lock its account in time being recorded FAILED with `LOCK_TIMEOUT`, and only one of several concurrent sign-ups with the same email succeeding while the others get `EMAIL_ALREADY_EXISTS` |
+| `MoneyMovementIntegrationTest` | Successful transactions, failed transactions being recorded without touching the balance, an amount equal to the single transaction limit being accepted, the date in the reference number following the Istanbul day, idempotency and keys being scoped per user, authorization, and an unexpected posting error being recorded FAILED with `INTERNAL_ERROR` and returned again when the same key is resent |
+| `PendingTransactionSweeperIntegrationTest` | A PENDING transaction past the timeout being closed FAILED with `PROCESSING_TIMEOUT`, a transaction exactly at the limit being left alone, a row locked by a running posting being skipped, and the same key returning the closed result |
+| `BalanceAtIntegrationTest` | A posting made exactly at the requested moment counting towards the balance at that moment, for customer and cash accounts, and a cash account without entries returning zero with two decimals |
+| `HistoryProtectionIntegrationTest` | Ledger and transaction records cannot be changed, not even with SQL |
+| `ReportIntegrationTest` | Daily, weekly and monthly breakdowns, Istanbul day boundaries, the statement balance equation, a deposit committed between the statement's queries not breaking the equation, failed attempts counted on both incoming and outgoing sides, and every account-scoped report returning `FORBIDDEN` to an unauthorized user |
+| `ReconciliationIntegrationTest` | A consistent ledger passing, a balance changed from outside being caught, and the nightly job running inside a read-only `REPEATABLE READ` transaction |
+| `AuditLogIntegrationTest` | Account openings and status changes recorded with who made them, customer registration recorded without personal data, setting the same status again not counting as a change, and audit records not being changeable or deletable |
+| `MovementMetricsIntegrationTest` | Finished money movements counted by type, status and error code, and posting time being measured |
+| `ApiIntegrationTest` | The HTTP contract: status codes, error body, a 401 with an error body for a missing or invalid token, headers, JSON format, field errors in the `Accept-Language` language (tr, en, es; anything else gets English), the history filter including both the `from` and `to` days in Istanbul time, the recipient of a rejected transfer not seeing the sender's balance, each party seeing only its own ledger entry in transaction detail with the cash entry hidden from customers, a repeated email or username returning 409, and a non-uniqueness constraint violation returning 500 |
+| `UserJourneyIntegrationTest` | One user journey over HTTP only: creating a customer, signing in, opening an account, moving money, the statement and reconciliation |
+| `OpenApiContractIntegrationTest` | The running API matching the `docs/openapi.json` contract. After an intended change, `target/openapi.json` is copied over the contract |
+| `DatabaseSafeguardsIntegrationTest` | The statement timeout and the idle-in-transaction limit being applied on every connection |
+| `ModuleBoundaryTest` | Dependencies between modules being acyclic and one-way |
+| Unit tests | Request fingerprint, filter validation, paging bounds, posting rule boundaries (an amount equal to the limit, an amount equal to the balance), Istanbul day boundaries, name masking, customer profile, passwords never reaching the logs |
+
+Interface tests run with Vitest. They verify that amounts are read in each language's format ("1.250,50" in Turkish and Spanish, "1,250.50" in English), that the English and Spanish translation files have the same keys as the Turkish source, the plural forms each language needs and the same variables, after which errors resending with the same idempotency key is offered, that a timestamp is dated by the Istanbul day (`formatInstantDate`), and that every colored text and badge pair in the theme passes WCAG AA contrast (4.5:1) in light and dark mode:
+
+```bash
+cd frontend && npm test
+```
+
+Type check and lint:
+
+```bash
+cd frontend && npm run build && npm run lint
+```
+
+## Configuration
+
+| Variable | Default | Description |
+|---|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/finance`, `finance`, `finance` | Database connection |
+| `DB_POOL_SIZE` | `20` | Maximum size of the database connection pool |
+| `JWT_SECRET` | local development value | Token signing key, at least 32 bytes |
+| `JWT_TTL` | `PT8H` | Token lifetime |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Account created on first start when no administrator exists |
+| `MAX_TRANSACTION_AMOUNT` | `1000000.00` | Single transaction limit |
+| `DB_STATEMENT_TIMEOUT` | `30s` | Longest time a single database statement may run |
+| `DB_IDLE_IN_TRANSACTION_TIMEOUT` | `10s` | Longest time an open transaction may wait without running a statement. When exceeded, PostgreSQL closes the connection and its locks are released |
+| `MANAGEMENT_PORT` | `8081` | Port of the health and metrics endpoints |
+| `LOG_FORMAT` | `ecs` (in Compose) | `ecs` for JSON logs, empty for plain text |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Allowed origins when the interface talks to the backend directly |
+
+## Project structure
+
+```
+backend/
+  src/main/java/com/rboner/finance/
+    account/          accounts, account access rules
+    customer/         customers
+    transaction/      money movement, ledger, history, pending transaction sweeper
+    report/           reports (aggregated directly in SQL)
+    reconciliation/   reconciliation
+    audit/            audit log (writes customer and account events to the audit_log table)
+    security/         JWT, roles, sign-in
+    common/           error handling, paging, request id, money types, Istanbul day boundaries
+    config/           application settings, Jackson, OpenAPI
+  src/main/resources/db/migration/   Flyway migrations
+frontend/             React interface (src/theme: color scales, tokens, light and dark palettes; src/i18n: languages and translation files)
+docs/                 architecture document, API guide, OpenAPI output (Turkish)
+scripts/              demo data script
+```
+
+---
+
+<a id="turkce"></a>
+
 # Finansal İşlem ve Para Transferi Sistemi
+
+[English version above](#english).
 
 Müşterilerin birden fazla hesapta bakiye tuttuğu, para yatırıp çektiği ve birbirine transfer yaptığı bir işlem yönetim sistemi. Backend Spring Boot ve PostgreSQL ile yazıldı, yanında React ile bir arayüz var.
 
