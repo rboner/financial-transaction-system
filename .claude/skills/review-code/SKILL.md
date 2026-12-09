@@ -47,7 +47,7 @@ Read `README.md` (English part), `docs/MIMARI.md` and `docs/API.md` (English par
 
 ## Running Checks
 
-There is no CI in this repository, so the review runs the checks itself. Run them once, after reading the diff, for the side the diff touches:
+GitHub Actions runs these checks on every pull request (`.github/workflows/backend.yml`, `frontend.yml`, `docker.yml`), so the review job in CI reads code and does not run them. A local review runs them only when CI has not run on the change yet (uncommitted work, an unpushed branch), once, after reading the diff, for the side the diff touches:
 
 - Backend, when `backend/` changed (unit tests and ArchUnit, seconds, no Docker):
   `cd backend && export JAVA_HOME=$(/usr/libexec/java_home -v 21) && ./mvnw -q test`

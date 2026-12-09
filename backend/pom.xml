@@ -131,6 +131,18 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+			<!-- Every javac warning fails the build, so new warnings cannot pile up unnoticed. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<compilerArgs>
+						<arg>-Xlint:all</arg>
+						<arg>-Xlint:-processing</arg>
+					</compilerArgs>
+					<failOnWarning>true</failOnWarning>
+				</configuration>
+			</plugin>
 			<!-- Fast unit tests run in `test`; tests that need Docker and PostgreSQL run in `verify`. -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
