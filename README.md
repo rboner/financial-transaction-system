@@ -167,6 +167,7 @@ backend/
 frontend/             React interface (src/theme: color scales, tokens, light and dark palettes; src/i18n: languages and translation files)
 docs/                 architecture document, API guide (English and Turkish), OpenAPI output
 scripts/              demo data script
+.claude/skills/       Claude Code review and test skills (review-code, adversarial-code-review, test-review, tz-review, verify-change, test-as)
 ```
 
 ---
@@ -340,4 +341,5 @@ backend/
 frontend/             React arayüzü (src/theme: renk skalaları, token'lar, açık ve koyu palet; src/i18n: diller ve çeviri dosyaları)
 docs/                 mimari doküman, API rehberi (İngilizce ve Türkçe), OpenAPI çıktısı
 scripts/              örnek veri betiği
+.claude/skills/       Claude Code inceleme ve test skill'leri (review-code, adversarial-code-review, test-review, tz-review, verify-change, test-as)
 ```
