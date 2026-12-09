@@ -1,6 +1,6 @@
 package com.rboner.finance.report;
 
-import com.rboner.finance.config.AppProperties;
+import com.rboner.finance.common.time.BusinessCalendar;
 import com.rboner.finance.report.ReportDtos.AccountStatement;
 import com.rboner.finance.report.ReportDtos.Period;
 import com.rboner.finance.report.ReportDtos.PeriodicReport;
@@ -9,9 +9,7 @@ import com.rboner.finance.report.ReportDtos.SummaryReport;
 import com.rboner.finance.security.CurrentUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,13 +29,11 @@ class ReportController {
     private static final int DEFAULT_DAYS = 30;
 
     private final ReportService reportService;
-    private final Clock clock;
-    private final ZoneId zone;
+    private final BusinessCalendar calendar;
 
-    ReportController(ReportService reportService, Clock clock, AppProperties properties) {
+    ReportController(ReportService reportService, BusinessCalendar calendar) {
         this.reportService = reportService;
-        this.clock = clock;
-        this.zone = properties.reporting().timeZone();
+        this.calendar = calendar;
     }
 
     @GetMapping("/summary")
@@ -80,7 +76,7 @@ class ReportController {
     }
 
     private LocalDate endOrToday(LocalDate to) {
-        return to != null ? to : LocalDate.now(clock.withZone(zone));
+        return to != null ? to : calendar.today();
     }
 
     private static LocalDate startOrDefault(LocalDate from, LocalDate end) {

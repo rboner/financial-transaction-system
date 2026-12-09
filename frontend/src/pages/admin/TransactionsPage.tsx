@@ -15,7 +15,7 @@ import { formatDateTime, formatMoney, sourceIsCash, targetIsCash, typeLabel } fr
 
 export function TransactionsPage() {
   const { t } = useTranslation(['transactions', 'common'])
-  const [filters, setFilters] = useState({ ...INITIAL_FILTERS, size: 25 })
+  const [filters, setFilters] = useState(INITIAL_FILTERS)
   const [selected, setSelected] = useState<string | null>(null)
   const query = toQuery(filters)
   const transactions = useQuery({

@@ -1,7 +1,5 @@
 package com.rboner.finance.audit;
 
-import com.rboner.finance.common.error.ApiException;
-import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.event.AuditableEvent;
 import com.rboner.finance.common.web.PageRequests;
 import com.rboner.finance.common.web.PageResponse;
@@ -11,7 +9,7 @@ import java.time.Instant;
 import java.util.List;
 import org.slf4j.MDC;
 import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.util.StringUtils;
@@ -43,10 +41,7 @@ class AuditLog {
     }
 
     PageResponse<AuditEntry> page(String subjectType, String subjectId, int page, int size) {
-        if (page < 0 || size < 1 || size > PageRequests.MAX_PAGE_SIZE) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED,
-                    "page must be zero or positive and size between 1 and " + PageRequests.MAX_PAGE_SIZE);
-        }
+        Pageable pageable = PageRequests.of(page, size);
         String filter = """
                 where (:subjectType = '' or a.subject_type = :subjectType)
                   and (:subjectId = '' or a.subject_id = :subjectId)
@@ -65,13 +60,13 @@ class AuditLog {
                         limit :limit offset :offset
                         """)
                 .param("subjectType", type).param("subjectId", id)
-                .param("limit", size).param("offset", (long) page * size)
+                .param("limit", pageable.getPageSize()).param("offset", pageable.getOffset())
                 .query((rs, row) -> new AuditEntry(rs.getLong("id"), rs.getTimestamp("occurred_at").toInstant(),
                         rs.getLong("actor_user_id"), rs.getString("username"), rs.getString("action"),
                         rs.getString("subject_type"), rs.getString("subject_id"), rs.getString("details"),
                         rs.getString("request_id")))
                 .list();
-        return PageResponse.of(new PageImpl<>(rows, PageRequest.of(page, size), total), entry -> entry);
+        return PageResponse.of(new PageImpl<>(rows, pageable, total), entry -> entry);
     }
 
     record AuditEntry(long id, Instant occurredAt, long actorUserId, String actorUsername, String action,

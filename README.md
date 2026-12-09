@@ -101,7 +101,7 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | Test grubu | Neyi doğrular |
 |---|---|
 | `ConcurrencyIntegrationTest` | 16 iş parçacığıyla 200 karşılıklı transferde kilitlenme ve para kaybı olmaması, eşzamanlı çekimlerde bakiyenin eksiye düşmemesi, aynı anahtarla eşzamanlı isteklerde paranın bir kez hareket etmesi, hesap kilidi zamanında alınamayan işlemin `LOCK_TIMEOUT` ile FAILED kaydedilmesi |
-| `MoneyMovementIntegrationTest` | Başarılı işlemler, başarısız işlemlerin kaydedilip bakiyeye dokunmaması, tek işlem sınırına eşit tutarın kabul edilmesi, idempotency ve anahtarın kullanıcıya özel olması, yetki |
+| `MoneyMovementIntegrationTest` | Başarılı işlemler, başarısız işlemlerin kaydedilip bakiyeye dokunmaması, tek işlem sınırına eşit tutarın kabul edilmesi, işlem numarasındaki tarihin İstanbul gününe göre atılması, idempotency ve anahtarın kullanıcıya özel olması, yetki |
 | `PendingTransactionSweeperIntegrationTest` | Zaman aşımını geçen PENDING işlemin `PROCESSING_TIMEOUT` ile FAILED kapatılması, tam sınırdaki işleme dokunulmaması, çalışan bir işlemin kilitlediği satırın atlanması, aynı anahtarın kapanan sonucu döndürmesi |
 | `BalanceAtIntegrationTest` | Geçmiş bir andaki bakiyeye tam o anda yapılan kaydın dahil olması, müşteri ve kasa hesabında |
 | `HistoryProtectionIntegrationTest` | Defter ve işlem kayıtlarının SQL ile bile değiştirilememesi |
@@ -109,12 +109,12 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `ReconciliationIntegrationTest` | Tutarlı defterin geçmesi, dışarıdan değiştirilen bakiyenin yakalanması |
 | `AuditLogIntegrationTest` | Hesap açma ve durum değişikliğinin yapanla birlikte, müşteri kaydının kişisel veri olmadan kaydedilmesi, aynı durumun tekrar verilmesinin değişiklik sayılmaması, denetim kayıtlarının değiştirilip silinememesi |
 | `MovementMetricsIntegrationTest` | Biten para hareketlerinin tür, durum ve hata koduna göre sayılması, kayıt süresinin ölçülmesi |
-| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi, geçmiş filtresinde `from` ve `to` günlerinin İstanbul saatine göre dahil olması |
+| `ApiIntegrationTest` | HTTP sözleşmesi: durum kodları, hata gövdesi, token'ı olmayan veya geçersiz olan isteğe hata gövdeli 401 dönmesi, başlıklar, JSON biçimi, alan hatalarının `Accept-Language` diline göre (tr, en, es, diğerleri İngilizce) dönmesi, geçmiş filtresinde `from` ve `to` günlerinin İstanbul saatine göre dahil olması |
 | `UserJourneyIntegrationTest` | Yalnızca HTTP üzerinden tek bir kullanıcı yolculuğu: müşteri oluşturma, giriş, hesap, para hareketi, ekstre, mutabakat |
 | `OpenApiContractIntegrationTest` | Çalışan API'nin `docs/openapi.json` sözleşmesiyle aynı olması. Bilinçli bir değişiklikte `target/openapi.json` sözleşmenin üzerine kopyalanır |
 | `DatabaseSafeguardsIntegrationTest` | Her bağlantıda sorgu zaman aşımının uygulanması |
 | `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
-| Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
+| Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama sınırları, işlem kurallarının sınır değerleri (limite eşit tutar, bakiyeye eşit tutar), İstanbul gün sınırı, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
 Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu, hangi hatalardan sonra aynı idempotency anahtarıyla yeniden göndermenin önerildiğini ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
 
@@ -155,7 +155,7 @@ backend/
     reconciliation/   mutabakat
     audit/            denetim kaydı (müşteri ve hesap olaylarını audit_log tablosuna yazar)
     security/         JWT, roller, giriş
-    common/           hata yönetimi, sayfalama, istek kimliği, para tipleri
+    common/           hata yönetimi, sayfalama, istek kimliği, para tipleri, İstanbul saatine göre gün sınırları
     config/           uygulama ayarları, Jackson, OpenAPI
   src/main/resources/db/migration/   Flyway migration'ları
 frontend/             React arayüzü (src/theme: renk skalaları, token'lar, açık ve koyu palet; src/i18n: diller ve çeviri dosyaları)

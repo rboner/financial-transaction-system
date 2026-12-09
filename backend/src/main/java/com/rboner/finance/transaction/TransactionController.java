@@ -1,8 +1,8 @@
 package com.rboner.finance.transaction;
 
+import com.rboner.finance.common.time.BusinessCalendar;
 import com.rboner.finance.common.web.PageRequests;
 import com.rboner.finance.common.web.PageResponse;
-import com.rboner.finance.config.AppProperties;
 import com.rboner.finance.security.CurrentUser;
 import com.rboner.finance.transaction.MoneyMovementService.MovementOutcome;
 import com.rboner.finance.transaction.TransactionDtos.AccountTransactionResponse;
@@ -20,7 +20,6 @@ import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Pageable;
@@ -49,13 +48,13 @@ class TransactionController {
 
     private final MoneyMovementService moneyMovementService;
     private final TransactionQueryService queryService;
-    private final ZoneId zone;
+    private final BusinessCalendar calendar;
 
     TransactionController(MoneyMovementService moneyMovementService, TransactionQueryService queryService,
-                                 AppProperties properties) {
+                                 BusinessCalendar calendar) {
         this.moneyMovementService = moneyMovementService;
         this.queryService = queryService;
-        this.zone = properties.reporting().timeZone();
+        this.calendar = calendar;
     }
 
     @PostMapping("/transactions/deposits")
@@ -146,8 +145,8 @@ class TransactionController {
     private TransactionSearchCriteria criteria(Long accountId, LocalDate from, LocalDate to, TransactionType type,
                                                TransactionStatus status, BigDecimal minAmount,
                                                BigDecimal maxAmount) {
-        Instant fromInstant = from == null ? null : from.atStartOfDay(zone).toInstant();
-        Instant toInstant = to == null ? null : to.plusDays(1).atStartOfDay(zone).toInstant();
+        Instant fromInstant = from == null ? null : calendar.startOf(from);
+        Instant toInstant = to == null ? null : calendar.endExclusive(to);
         return new TransactionSearchCriteria(accountId, fromInstant, toInstant, type, status, minAmount, maxAmount);
     }
 

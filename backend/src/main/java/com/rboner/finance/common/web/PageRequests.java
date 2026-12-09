@@ -8,8 +8,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 /**
- * Builds a Pageable from request parameters. Only whitelisted sort keys are accepted, so a client
- * cannot sort by arbitrary columns or probe entity internals.
+ * Builds a validated Pageable from request parameters. The sorted overload accepts only whitelisted sort keys, so a
+ * client cannot sort by arbitrary columns or probe entity internals.
  */
 public final class PageRequests {
 
@@ -18,20 +18,24 @@ public final class PageRequests {
     private PageRequests() {
     }
 
-    public static Pageable of(int page, int size, String sortKey, Sort.Direction direction,
-                              Map<String, String> sortableFields) {
+    public static PageRequest of(int page, int size) {
         if (page < 0) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "page must be zero or positive");
         }
         if (size < 1 || size > MAX_PAGE_SIZE) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "size must be between 1 and " + MAX_PAGE_SIZE);
         }
+        return PageRequest.of(page, size);
+    }
+
+    public static Pageable of(int page, int size, String sortKey, Sort.Direction direction,
+                              Map<String, String> sortableFields) {
+        PageRequest pageRequest = of(page, size);
         String property = sortableFields.get(sortKey);
         if (property == null) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED,
                     "sort must be one of " + sortableFields.keySet());
         }
-        Sort sort = Sort.by(direction, property).and(Sort.by(direction, "id"));
-        return PageRequest.of(page, size, sort);
+        return pageRequest.withSort(Sort.by(direction, property).and(Sort.by(direction, "id")));
     }
 }

@@ -55,6 +55,18 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void referenceNumbersCarryTheIstanbulDate() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        clock.set("2025-12-09T21:30:00Z");
+
+        TransactionResponse tx = money.deposit(owner.user(), TestData.key(),
+                new DepositRequest(account.id(), new BigDecimal("10.00"), null)).transaction();
+
+        assertThat(tx.referenceNo()).startsWith("TRX20251210-");
+    }
+
+    @Test
     void transferMovesMoneyBetweenCustomers() {
         CustomerWithLogin sender = data.customer();
         CustomerWithLogin receiver = data.customer();

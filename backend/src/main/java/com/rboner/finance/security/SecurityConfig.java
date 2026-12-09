@@ -28,6 +28,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
@@ -43,6 +44,8 @@ class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, JsonMapper jsonMapper, ProblemFactory problems,
                                            Environment environment) throws Exception {
+        AuthenticationEntryPoint unauthorized = (request, response, ex) ->
+                writeProblem(response, jsonMapper, problems, ErrorCode.UNAUTHORIZED);
         http
                 .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
@@ -56,13 +59,9 @@ class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(roleClaimConverter()))
-                        .authenticationEntryPoint((request, response, ex) ->
-                                writeProblem(response, jsonMapper, problems, ErrorCode.UNAUTHORIZED))
-                        .accessDeniedHandler((request, response, ex) ->
-                                writeProblem(response, jsonMapper, problems, ErrorCode.FORBIDDEN)))
+                        .authenticationEntryPoint(unauthorized))
                 .exceptionHandling(handling -> handling
-                        .authenticationEntryPoint((request, response, ex) ->
-                                writeProblem(response, jsonMapper, problems, ErrorCode.UNAUTHORIZED))
+                        .authenticationEntryPoint(unauthorized)
                         .accessDeniedHandler((request, response, ex) ->
                                 writeProblem(response, jsonMapper, problems, ErrorCode.FORBIDDEN)));
         return http.build();

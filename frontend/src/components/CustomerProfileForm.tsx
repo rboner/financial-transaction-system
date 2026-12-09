@@ -14,6 +14,15 @@ interface ProfileFields {
   phone: string
 }
 
+function fieldsOf(customer: Customer): ProfileFields {
+  return {
+    firstName: customer.firstName,
+    lastName: customer.lastName,
+    email: customer.email,
+    phone: customer.phone ?? '',
+  }
+}
+
 const FIELDS: { key: keyof ProfileFields; type: string; autoComplete: string }[] = [
   { key: 'firstName', type: 'text', autoComplete: 'given-name' },
   { key: 'lastName', type: 'text', autoComplete: 'family-name' },
@@ -24,15 +33,11 @@ const FIELDS: { key: keyof ProfileFields; type: string; autoComplete: string }[]
 export function CustomerProfileForm({ customer }: { customer: Customer }) {
   const { t } = useTranslation('customers')
   const queryClient = useQueryClient()
-  const [form, setForm] = useState<ProfileFields>({
-    firstName: customer.firstName,
-    lastName: customer.lastName,
-    email: customer.email,
-    phone: customer.phone ?? '',
-  })
+  const [form, setForm] = useState<ProfileFields>(() => fieldsOf(customer))
   const mutation = useMutation({
     mutationFn: () => api.updateCustomer(customer.id, { ...form, phone: form.phone.trim() || undefined }),
     onSuccess: (updated) => {
+      setForm(fieldsOf(updated))
       queryClient.setQueryData(['customer', customer.id], updated)
       queryClient.invalidateQueries({ queryKey: ['customers'] })
       queryClient.invalidateQueries({ queryKey: ['profile'] })

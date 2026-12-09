@@ -48,7 +48,7 @@ export function CustomerDetailPage() {
             <Card component="section">
               <CardHeader title={t('detail.profile')} slotProps={{ title: { variant: 'subtitle1', component: 'h2' } }} />
               <CardContent sx={{ pt: 0 }}>
-                <CustomerProfileForm key={customer.data.updatedAt} customer={customer.data} />
+                <CustomerProfileForm key={customer.data.id} customer={customer.data} />
               </CardContent>
             </Card>
           </Stack>

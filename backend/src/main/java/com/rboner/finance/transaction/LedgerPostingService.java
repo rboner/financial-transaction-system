@@ -2,10 +2,9 @@ package com.rboner.finance.transaction;
 
 import com.rboner.finance.account.Account;
 import com.rboner.finance.account.AccountRepository;
-import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.config.AppProperties;
+import com.rboner.finance.transaction.PostingRules.Rejection;
 import jakarta.persistence.EntityManager;
-import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -25,16 +24,18 @@ class LedgerPostingService {
     private final AccountRepository accounts;
     private final LedgerEntryRepository ledgerEntries;
     private final EntityManager entityManager;
+    private final PostingRules rules;
     private final AppProperties properties;
     private final Clock clock;
 
     LedgerPostingService(TransactionRepository transactions, AccountRepository accounts,
-                         LedgerEntryRepository ledgerEntries, EntityManager entityManager, AppProperties properties,
-                         Clock clock) {
+                         LedgerEntryRepository ledgerEntries, EntityManager entityManager, PostingRules rules,
+                         AppProperties properties, Clock clock) {
         this.transactions = transactions;
         this.accounts = accounts;
         this.ledgerEntries = ledgerEntries;
         this.entityManager = entityManager;
+        this.rules = rules;
         this.properties = properties;
         this.clock = clock;
     }
@@ -62,7 +63,7 @@ class LedgerPostingService {
         }
 
         Instant now = clock.instant();
-        Optional<Rejection> rejection = check(tx, source, target);
+        Optional<Rejection> rejection = rules.check(tx.getAmount(), source, target);
         if (rejection.isPresent()) {
             tx.markFailed(rejection.get().code(), rejection.get().reason(), now);
             return;
@@ -92,40 +93,6 @@ class LedgerPostingService {
     private Account lockUnlessCash(Long accountId, boolean systemCash) {
         return (systemCash ? accounts.findById(accountId) : accounts.findByIdForUpdate(accountId))
                 .orElseThrow(() -> new IllegalStateException("Account " + accountId + " does not exist"));
-    }
-
-    /**
-     * Every rule is checked before anything changes, so a rejected request leaves balances and the ledger untouched
-     * and only its own row moves to FAILED.
-     */
-    private Optional<Rejection> check(FinancialTransaction tx, Account source, Account target) {
-        BigDecimal amount = tx.getAmount();
-        BigDecimal limit = properties.transactions().maxAmount();
-        if (amount.compareTo(limit) > 0) {
-            return Rejection.of(ErrorCode.AMOUNT_LIMIT_EXCEEDED, "Amount " + amount + " exceeds the limit of " + limit);
-        }
-        if (!source.isActive()) {
-            return Rejection.of(ErrorCode.ACCOUNT_INACTIVE, "Account " + source.getAccountNumber() + " is not active");
-        }
-        if (!target.isActive()) {
-            return Rejection.of(ErrorCode.ACCOUNT_INACTIVE, "Account " + target.getAccountNumber() + " is not active");
-        }
-        if (source.getCurrency() != target.getCurrency()) {
-            return Rejection.of(ErrorCode.CURRENCY_MISMATCH,
-                    "Cannot move " + source.getCurrency() + " into a " + target.getCurrency() + " account");
-        }
-        if (!source.isSystem() && !source.canCover(amount)) {
-            return Rejection.of(ErrorCode.INSUFFICIENT_FUNDS,
-                    "Account " + source.getAccountNumber() + " balance is not sufficient for " + amount);
-        }
-        return Optional.empty();
-    }
-
-    private record Rejection(ErrorCode code, String reason) {
-
-        static Optional<Rejection> of(ErrorCode code, String reason) {
-            return Optional.of(new Rejection(code, reason));
-        }
     }
 
     private void applyLockTimeout() {

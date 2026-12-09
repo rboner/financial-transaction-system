@@ -61,10 +61,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
     },
     onSuccess: setResult,
     onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['account', account.id] })
-      queryClient.invalidateQueries({ queryKey: ['accounts'] })
-      queryClient.invalidateQueries({ queryKey: ['history', account.id] })
-      queryClient.invalidateQueries({ queryKey: ['statement', account.id] })
+      queryClient.invalidateQueries()
     },
   })
 

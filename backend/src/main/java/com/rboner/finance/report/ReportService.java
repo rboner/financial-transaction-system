@@ -5,8 +5,8 @@ import com.rboner.finance.account.AccountAccess;
 import com.rboner.finance.account.AccountRepository;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
+import com.rboner.finance.common.time.BusinessCalendar;
 import com.rboner.finance.common.web.PageRequests;
-import com.rboner.finance.config.AppProperties;
 import com.rboner.finance.report.ReportDtos.AccountStatement;
 import com.rboner.finance.report.ReportDtos.Period;
 import com.rboner.finance.report.ReportDtos.PeriodicReport;
@@ -18,9 +18,9 @@ import com.rboner.finance.security.CurrentUser;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,28 +34,29 @@ class ReportService {
     private final AccountRepository accounts;
     private final AccountAccess accountAccess;
     private final AccessPolicy accessPolicy;
-    private final ZoneId zone;
+    private final BusinessCalendar calendar;
 
     ReportService(ReportRepository reports, AccountRepository accounts, AccountAccess accountAccess,
-                         AccessPolicy accessPolicy, AppProperties properties) {
+                         AccessPolicy accessPolicy, BusinessCalendar calendar) {
         this.reports = reports;
         this.accounts = accounts;
         this.accountAccess = accountAccess;
         this.accessPolicy = accessPolicy;
-        this.zone = properties.reporting().timeZone();
+        this.calendar = calendar;
     }
 
     public SummaryReport summary(CurrentUser user, Long accountId, LocalDate from, LocalDate to) {
         ReportScope scope = authorizedScope(user, accountId);
         validateRange(from, to);
-        return new SummaryReport(accountId, from, to, reports.totals(scope, start(from), endExclusive(to)));
+        return new SummaryReport(accountId, from, to,
+                reports.totals(scope, calendar.startOf(from), calendar.endExclusive(to)));
     }
 
     public PeriodicReport periodic(CurrentUser user, Long accountId, Period period, LocalDate from, LocalDate to) {
         ReportScope scope = authorizedScope(user, accountId);
         validateRange(from, to);
         return new PeriodicReport(accountId, period, from, to,
-                reports.periodic(scope, period, zone, start(from), endExclusive(to)));
+                reports.periodic(scope, period, calendar.zone(), calendar.startOf(from), calendar.endExclusive(to)));
     }
 
     public AccountStatement statement(CurrentUser user, Long accountId, LocalDate from, LocalDate to, int page,
@@ -65,26 +66,23 @@ class ReportService {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "Statements are available for customer accounts");
         }
         validateRange(from, to);
-        if (page < 0 || size < 1 || size > PageRequests.MAX_PAGE_SIZE) {
-            throw new ApiException(ErrorCode.VALIDATION_FAILED,
-                    "page must be zero or positive and size between 1 and " + PageRequests.MAX_PAGE_SIZE);
-        }
-        Instant start = start(from);
-        Instant end = endExclusive(to);
+        Pageable lines = PageRequests.of(page, size);
+        Instant start = calendar.startOf(from);
+        Instant end = calendar.endExclusive(to);
         BigDecimal opening = reports.balanceBefore(accountId, start).orElse(BigDecimal.ZERO.setScale(2));
         BigDecimal closing = reports.balanceBefore(accountId, end).orElse(BigDecimal.ZERO.setScale(2));
         ReportRepository.LedgerTotals totals = reports.ledgerTotals(accountId, start, end);
         return new AccountStatement(accountId, account.getAccountNumber(), account.getCurrency(), from, to, opening,
                 totals.credits(), totals.debits(), closing, totals.entryCount(),
                 reports.failedAttempts(new ReportScope.SingleAccount(accountId), start, end), page, size,
-                reports.statementLines(accountId, start, end, size, (long) page * size));
+                reports.statementLines(accountId, start, end, lines.getPageSize(), lines.getOffset()));
     }
 
     public StatusStatistics statusStatistics(CurrentUser user, Long accountId, LocalDate from, LocalDate to) {
         ReportScope scope = authorizedScope(user, accountId);
         validateRange(from, to);
-        Instant start = start(from);
-        Instant end = endExclusive(to);
+        Instant start = calendar.startOf(from);
+        Instant end = calendar.endExclusive(to);
         List<TypeStatistics> byType = reports.statusByType(scope, start, end);
         long total = byType.stream().mapToLong(TypeStatistics::total).sum();
         long success = byType.stream().mapToLong(TypeStatistics::success).sum();
@@ -120,13 +118,5 @@ class ReportService {
         if (ChronoUnit.DAYS.between(from, to) > MAX_RANGE_DAYS) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "date range must not exceed " + MAX_RANGE_DAYS + " days");
         }
-    }
-
-    private Instant start(LocalDate date) {
-        return date.atStartOfDay(zone).toInstant();
-    }
-
-    private Instant endExclusive(LocalDate date) {
-        return date.plusDays(1).atStartOfDay(zone).toInstant();
     }
 }

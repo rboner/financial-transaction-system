@@ -7,7 +7,7 @@ import com.rboner.finance.account.AccountType;
 import com.rboner.finance.common.error.ApiException;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
-import com.rboner.finance.config.AppProperties;
+import com.rboner.finance.common.time.BusinessCalendar;
 import com.rboner.finance.security.CurrentUser;
 import com.rboner.finance.transaction.TransactionDtos.DepositRequest;
 import com.rboner.finance.transaction.TransactionDtos.TransactionResponse;
@@ -15,7 +15,6 @@ import com.rboner.finance.transaction.TransactionDtos.TransferRequest;
 import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
 import io.micrometer.core.instrument.Timer;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
@@ -52,13 +51,13 @@ public class MoneyMovementService {
     private final AccountDirectory accountDirectory;
     private final MovementMetrics metrics;
     private final TransactionTemplate transactionTemplate;
-    private final AppProperties properties;
+    private final BusinessCalendar calendar;
     private final Clock clock;
 
     public MoneyMovementService(AccountRepository accounts, AccountAccess accountAccess,
                                 TransactionRepository transactions, LedgerPostingService ledgerPosting,
                                 AccountDirectory accountDirectory, MovementMetrics metrics,
-                                PlatformTransactionManager transactionManager, AppProperties properties,
+                                PlatformTransactionManager transactionManager, BusinessCalendar calendar,
                                 Clock clock) {
         this.accounts = accounts;
         this.accountAccess = accountAccess;
@@ -67,7 +66,7 @@ public class MoneyMovementService {
         this.accountDirectory = accountDirectory;
         this.metrics = metrics;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
-        this.properties = properties;
+        this.calendar = calendar;
         this.clock = clock;
     }
 
@@ -195,8 +194,8 @@ public class MoneyMovementService {
     }
 
     private String nextReferenceNo() {
-        LocalDate today = LocalDate.now(clock.withZone(properties.reporting().timeZone()));
-        return "TRX" + today.format(REFERENCE_DATE) + "-" + String.format("%08d", transactions.nextReferenceSequence());
+        return "TRX" + calendar.today().format(REFERENCE_DATE) + "-"
+                + String.format("%08d", transactions.nextReferenceSequence());
     }
 
     private Account findAccount(Long accountId) {

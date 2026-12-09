@@ -82,6 +82,15 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void requestsWithAnInvalidTokenGetAProblemResponse() {
+        MvcTestResult result = mvc.get().uri("/api/v1/customers/me")
+                .header(HttpHeaders.AUTHORIZATION, bearer("not-a-jwt")).exchange();
+
+        assertThat(result).hasStatus(401).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
     void customersCannotReachAdminEndpoints() {
         String token = tokenFor(data.customer());
 
