@@ -1,4 +1,4 @@
-package com.rboner.finance.customer;
+package com.rboner.finance.common.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 @Documented
 @Target({ElementType.FIELD, ElementType.PARAMETER, ElementType.RECORD_COMPONENT})
 @Retention(RetentionPolicy.RUNTIME)
-@interface MaxUtf8Bytes {
+public @interface MaxUtf8Bytes {
 
     int value();
 

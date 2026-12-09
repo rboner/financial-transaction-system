@@ -1,8 +1,11 @@
 package com.rboner.finance.common.error;
 
+import com.rboner.finance.common.web.RequestIdFilter;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
 import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -26,12 +29,19 @@ class ProblemErrorController implements ErrorController {
     }
 
     @RequestMapping("${spring.web.error.path:/error}")
-    ResponseEntity<ProblemDetail> error(HttpServletRequest request) {
+    ResponseEntity<ProblemDetail> error(HttpServletRequest request, HttpServletResponse response) {
         Object statusCode = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         HttpStatus status = statusCode instanceof Integer code ? HttpStatus.resolve(code) : null;
         ProblemDetail problem = status == null || status == HttpStatus.INTERNAL_SERVER_ERROR
                 ? problems.create(ErrorCode.INTERNAL_ERROR)
                 : problems.create(status, status.name(), status.getReasonPhrase());
+        String requestId = response.getHeader(RequestIdFilter.HEADER);
+        if (requestId != null) {
+            problem.setProperty("requestId", requestId);
+        }
+        if (request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) instanceof String originalUri) {
+            problem.setInstance(URI.create(originalUri));
+        }
         return ResponseEntity.status(problem.getStatus())
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(problem);

@@ -34,6 +34,13 @@ class AppPropertiesTest {
                         .rootCause().hasMessageContaining("transactions.maxAmount"));
     }
 
+    @Test
+    void anAdminPasswordOverTheBcryptByteLimitStopsStartup() {
+        runner.withPropertyValues("app.security.bootstrap-admin.password=" + "ş".repeat(37))
+                .run(context -> assertThat(context).getFailure()
+                        .rootCause().hasMessageContaining("security.bootstrapAdmin.password"));
+    }
+
     @EnableConfigurationProperties(AppProperties.class)
     static class Config {
     }

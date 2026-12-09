@@ -1,5 +1,6 @@
 package com.rboner.finance.customer;
 
+import com.rboner.finance.common.validation.MaxUtf8Bytes;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

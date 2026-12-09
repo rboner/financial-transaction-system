@@ -168,6 +168,17 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void anUnproducibleAcceptHeaderIsA406Problem() {
+        MvcTestResult result = mvc.get().uri("/api/v1/customers/me")
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(data.customer())))
+                .accept(MediaType.parseMediaType("text/csv"))
+                .exchange();
+
+        assertThat(result).hasStatus(406).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.code").isEqualTo("NOT_ACCEPTABLE");
+    }
+
+    @Test
     void anUnsupportedMethodIsA405ProblemThatListsTheAllowedMethods() {
         MvcTestResult result = mvc.delete().uri("/api/v1/customers/me")
                 .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(data.customer())))
@@ -178,17 +189,13 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
-    void aPasswordOverTheBcryptByteLimitIsAFieldError() {
-        String username = freshUsername();
+    void aPasswordMayUseBcryptsFull72BytesButNotMore() {
+        String atTheLimit = "ş".repeat(36);
+        String atLimitUsername = freshUsername();
+        String overLimitUsername = freshUsername();
 
-        MvcTestResult result = mvc.post().uri("/api/v1/customers")
-                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"firstName": "Ayse", "lastName": "Yilmaz", "email": "%s@example.com", "username": "%s",
-                         "password": "%s"}
-                        """.formatted(username, username, "ş".repeat(40)))
-                .exchange();
+        assertThat(createCustomer(atLimitUsername + "@example.com", atLimitUsername, atTheLimit)).hasStatus(201);
+        MvcTestResult result = createCustomer(overLimitUsername + "@example.com", overLimitUsername, atTheLimit + "a");
 
         assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
         assertThat(fieldMessages(result)).containsOnlyKeys("password");
@@ -597,13 +604,17 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     private MvcTestResult createCustomer(String email, String username) {
+        return createCustomer(email, username, TestData.PASSWORD);
+    }
+
+    private MvcTestResult createCustomer(String email, String username, String password) {
         return mvc.post().uri("/api/v1/customers")
                 .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"firstName": "Ayse", "lastName": "Yilmaz", "email": "%s", "username": "%s",
                          "password": "%s"}
-                        """.formatted(email, username, TestData.PASSWORD))
+                        """.formatted(email, username, password))
                 .exchange();
     }
 

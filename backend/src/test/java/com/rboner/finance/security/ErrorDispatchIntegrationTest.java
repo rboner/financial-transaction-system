@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.rboner.finance.TestcontainersConfiguration;
+import com.rboner.finance.common.web.RequestIdFilter;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -43,6 +44,9 @@ class ErrorDispatchIntegrationTest {
         assertThat(response.headers().firstValue(HttpHeaders.CONTENT_TYPE))
                 .hasValue(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         assertThat(JsonPath.<String>read(response.body(), "$.code")).isEqualTo("BAD_REQUEST");
+        assertThat(JsonPath.<String>read(response.body(), "$.instance")).isEqualTo(path);
+        assertThat(JsonPath.<String>read(response.body(), "$.requestId"))
+                .isEqualTo(response.headers().firstValue(RequestIdFilter.HEADER).orElseThrow());
     }
 
     @Test

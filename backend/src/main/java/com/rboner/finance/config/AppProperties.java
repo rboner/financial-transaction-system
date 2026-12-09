@@ -1,5 +1,6 @@
 package com.rboner.finance.config;
 
+import com.rboner.finance.common.validation.MaxUtf8Bytes;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,7 +26,7 @@ public record AppProperties(@Valid @NotNull Security security, @Valid @NotNull T
         }
     }
 
-    public record BootstrapAdmin(@NotBlank @Size(max = 50) String username, @NotBlank @Size(min = 8) String password) {
+    public record BootstrapAdmin(@NotBlank @Size(max = 50) String username, @NotBlank @Size(min = 8) @MaxUtf8Bytes(72) String password) {
     }
 
     public record Transactions(@NotNull @Positive BigDecimal maxAmount, @NotNull Duration lockTimeout,
