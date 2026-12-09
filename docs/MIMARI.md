@@ -50,18 +50,18 @@ istek + Idempotency-Key
    │
    ├─ 2. İşlemi PENDING olarak yaz, commit et          (kısa transaction)
    │
-   ├─ 3. Kayıt transaction'ı                            (tek ACID transaction)
-   │      - işlem satırını kilitle (FOR UPDATE)
-   │      - müşteri hesaplarını artan id sırasıyla kilitle
-   │      - kuralları denetle: limit, aktiflik, para birimi, bakiye
-   │      - bakiyeleri güncelle, DEBIT ve CREDIT kaydını yaz
-   │      - durumu SUCCESS yap
-   │      commit
-   │
-   └─ 4. Kural reddettiyse: 3. adım geri alınır, işlem FAILED olarak işaretlenir
+   └─ 3. Kayıt transaction'ı                            (tek ACID transaction)
+          - işlem satırını kilitle (FOR UPDATE)
+          - müşteri hesaplarını artan id sırasıyla kilitle
+          - kuralları denetle: limit, aktiflik, para birimi, bakiye
+          - reddedildiyse: hiçbir bakiyeye dokunmadan durumu FAILED yap
+          - kabul edildiyse: bakiyeleri güncelle, DEBIT ve CREDIT kaydını yaz, durumu SUCCESS yap
+          commit
 ```
 
-**Neden iki transaction.** Başarısız işlemler de geçmişte ve istatistiklerde görünmeli. İşlem kaydı parayı hareket ettiren transaction içinde yazılsaydı, yetersiz bakiye yüzünden yapılan geri alma kaydı da silerdi. Bu yüzden istek önce PENDING olarak kalıcı hale gelir. Kitabın 11. bölümündeki "ödeme durumunu takip et" fikri budur.
+**Kurallar değişiklikten önce.** Tüm kurallar bakiye ve defterde hiçbir şey değişmeden denetlenir. Bu yüzden yetersiz bakiye gibi sıradan bir ret için exception fırlatıp geri almaya gerek yoktur: ret bir sonuç değeri olarak döner ve aynı transaction'da yalnızca işlemin durumu FAILED olur. Exception yalnızca gerçekten beklenmeyen durumlar (kilit zaman aşımı, veritabanı hatası) için kullanılır.
+
+**Neden iki transaction.** İstek önce PENDING olarak kalıcı hale gelir. Böylece idempotency anahtarı kilitler alınmadan önce sahiplenilir, aynı anahtarla gelen eşzamanlı istekler benzersizlik kısıtında ayrılır, ve kayıt adımı beklenmedik bir hatayla yarıda kalırsa istek yine de geçmişte görünür. Kitabın 11. bölümündeki "ödeme durumunu takip et" fikri budur.
 
 **PENDING'de kalan işlemler.** SUCCESS durumu, parayı hareket ettiren transaction ile aynı anda commit olur. Bu yüzden zaman aşımını geçmiş hâlâ PENDING bir işlem, hiç para hareket ettirmemiş demektir ve güvenle FAILED yapılabilir. `PendingTransactionSweeper` her 30 saniyede bu satırları `FOR UPDATE SKIP LOCKED` ile alır. Hâlâ çalışan bir kayıt işleminin tuttuğu satırı atlar. Bu, uygulama 2. ve 3. adım arasında çökerse işlemlerin sonsuza kadar beklemede kalmasını önler.
 

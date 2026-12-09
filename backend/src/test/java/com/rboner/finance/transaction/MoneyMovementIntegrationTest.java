@@ -72,9 +72,10 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
 
         assertThatThrownBy(() -> money.withdraw(owner.user(), TestData.key(),
                 new WithdrawalRequest(account.id(), new BigDecimal("100.01"), null)))
-                .isInstanceOfSatisfying(ApiException.class, ex -> {
+                .isInstanceOfSatisfying(MovementFailedException.class, ex -> {
                     assertThat(ex.code()).isEqualTo(ErrorCode.INSUFFICIENT_FUNDS);
-                    TransactionResponse failed = (TransactionResponse) ex.details().get("transaction");
+                    assertThat(ex.replayed()).isFalse();
+                    TransactionResponse failed = ex.transaction();
                     assertThat(failed.status()).isEqualTo(TransactionStatus.FAILED);
                     assertThat(entryCount(failed.id())).isZero();
                 });
@@ -191,8 +192,8 @@ class MoneyMovementIntegrationTest extends IntegrationTest {
     private UUID failedTransactionId(Runnable call) {
         try {
             call.run();
-        } catch (ApiException ex) {
-            return ((TransactionResponse) ex.details().get("transaction")).id();
+        } catch (MovementFailedException ex) {
+            return ex.transaction().id();
         }
         throw new AssertionError("expected the movement to fail");
     }

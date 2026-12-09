@@ -8,14 +8,15 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Moves the money of one PENDING transaction inside a single database transaction: balances, both ledger entries
- * and the SUCCESS status commit together or not at all.
+ * Settles one PENDING transaction inside a single database transaction: either balances, both ledger entries and
+ * the SUCCESS status commit together, or a business rule rejects it and only the FAILED status commits.
  */
 @Component
 class LedgerPostingService {
@@ -60,9 +61,13 @@ class LedgerPostingService {
             source = load(sourceId, type.sourceIsCash());
         }
 
-        validate(tx, source, target);
-
         Instant now = clock.instant();
+        Optional<Rejection> rejection = check(tx, source, target);
+        if (rejection.isPresent()) {
+            tx.markFailed(rejection.get().code(), rejection.get().reason(), now);
+            return;
+        }
+
         if (!source.isSystem()) {
             source.withdraw(tx.getAmount(), now);
         }
@@ -86,27 +91,37 @@ class LedgerPostingService {
                 .orElseThrow(() -> new IllegalStateException("Account " + accountId + " does not exist"));
     }
 
-    private void validate(FinancialTransaction tx, Account source, Account target) {
+    /**
+     * Every rule is checked before anything changes, so a rejected request leaves balances and the ledger untouched
+     * and only its own row moves to FAILED.
+     */
+    private Optional<Rejection> check(FinancialTransaction tx, Account source, Account target) {
         BigDecimal amount = tx.getAmount();
-        if (amount.compareTo(properties.transactions().maxAmount()) > 0) {
-            throw new MovementRejectedException(ErrorCode.AMOUNT_LIMIT_EXCEEDED,
-                    "Amount " + amount + " exceeds the limit of " + properties.transactions().maxAmount());
+        BigDecimal limit = properties.transactions().maxAmount();
+        if (amount.compareTo(limit) > 0) {
+            return Rejection.of(ErrorCode.AMOUNT_LIMIT_EXCEEDED, "Amount " + amount + " exceeds the limit of " + limit);
         }
         if (!source.isActive()) {
-            throw new MovementRejectedException(ErrorCode.ACCOUNT_INACTIVE,
-                    "Account " + source.getAccountNumber() + " is not active");
+            return Rejection.of(ErrorCode.ACCOUNT_INACTIVE, "Account " + source.getAccountNumber() + " is not active");
         }
         if (!target.isActive()) {
-            throw new MovementRejectedException(ErrorCode.ACCOUNT_INACTIVE,
-                    "Account " + target.getAccountNumber() + " is not active");
+            return Rejection.of(ErrorCode.ACCOUNT_INACTIVE, "Account " + target.getAccountNumber() + " is not active");
         }
         if (source.getCurrency() != target.getCurrency()) {
-            throw new MovementRejectedException(ErrorCode.CURRENCY_MISMATCH,
+            return Rejection.of(ErrorCode.CURRENCY_MISMATCH,
                     "Cannot move " + source.getCurrency() + " into a " + target.getCurrency() + " account");
         }
         if (!source.isSystem() && !source.canCover(amount)) {
-            throw new MovementRejectedException(ErrorCode.INSUFFICIENT_FUNDS,
-                    "Account " + source.getAccountNumber() + " balance is not sufficient for " + amount);
+            return Rejection.of(ErrorCode.INSUFFICIENT_FUNDS, "Account " + source.getAccountNumber()
+                    + " balance " + source.getBalance() + " is not sufficient for " + amount);
+        }
+        return Optional.empty();
+    }
+
+    private record Rejection(ErrorCode code, String reason) {
+
+        static Optional<Rejection> of(ErrorCode code, String reason) {
+            return Optional.of(new Rejection(code, reason));
         }
     }
 

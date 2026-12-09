@@ -16,7 +16,6 @@ import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -33,9 +32,9 @@ import org.springframework.util.StringUtils;
  * <ol>
  *     <li>An Idempotency-Key seen before returns the stored outcome instead of moving money again.</li>
  *     <li>The request is committed as PENDING in its own short transaction.</li>
- *     <li>The money is posted in a second transaction that also flips the status to SUCCESS.</li>
- *     <li>If a business rule rejects the posting, it rolls back and the PENDING row is marked FAILED, so failed
- *     attempts stay visible in history and statistics.</li>
+ *     <li>A second transaction locks the accounts and checks the rules. It either moves the money and flips the
+ *     status to SUCCESS, or marks the row FAILED without touching any balance, so failed attempts stay visible in
+ *     history and statistics.</li>
  * </ol>
  */
 @Service
@@ -128,17 +127,20 @@ public class MoneyMovementService {
     private MovementOutcome post(UUID transactionId) {
         try {
             transactionTemplate.executeWithoutResult(status -> ledgerPosting.post(transactionId));
-        } catch (MovementRejectedException rejection) {
-            markFailed(transactionId, rejection.code(), rejection.getMessage());
         } catch (PessimisticLockingFailureException lockTimeout) {
             markFailed(transactionId, ErrorCode.LOCK_TIMEOUT, "Account lock could not be acquired in time");
         } catch (RuntimeException unexpected) {
-            markFailedQuietly(transactionId);
+            markFailedQuietly(transactionId, unexpected);
             throw unexpected;
         }
         TransactionResponse result = load(transactionId);
-        log.info("Transaction {} {} {} {} finished as {}", result.referenceNo(), result.type(), result.amount(),
-                result.currency(), result.status());
+        if (result.status() == TransactionStatus.FAILED) {
+            log.warn("Transaction {} {} {} {} failed with {}: {}", result.referenceNo(), result.type(),
+                    result.amount(), result.currency(), result.failureCode(), result.failureReason());
+        } else {
+            log.info("Transaction {} {} {} {} finished as {}", result.referenceNo(), result.type(), result.amount(),
+                    result.currency(), result.status());
+        }
         return outcome(result, false);
     }
 
@@ -158,8 +160,7 @@ public class MoneyMovementService {
      */
     private static MovementOutcome outcome(TransactionResponse transaction, boolean replayed) {
         if (transaction.status() == TransactionStatus.FAILED) {
-            throw new ApiException(transaction.failureCode(), transaction.failureReason(),
-                    Map.of("transaction", transaction, "replayed", replayed));
+            throw new MovementFailedException(transaction, replayed);
         }
         return new MovementOutcome(transaction, replayed);
     }
@@ -168,14 +169,16 @@ public class MoneyMovementService {
         transactionTemplate.executeWithoutResult(status -> transactions.findByIdForUpdate(transactionId)
                 .filter(FinancialTransaction::isPending)
                 .ifPresent(tx -> tx.markFailed(code, reason, clock.instant())));
-        log.warn("Transaction {} failed with {}: {}", transactionId, code, reason);
     }
 
-    private void markFailedQuietly(UUID transactionId) {
+    /** The original failure is what the caller sees; a failure to record it travels along as a suppressed cause. */
+    private void markFailedQuietly(UUID transactionId, RuntimeException cause) {
         try {
-            markFailed(transactionId, ErrorCode.INTERNAL_ERROR, "Unexpected error while posting");
-        } catch (RuntimeException ignored) {
-            log.error("Could not mark transaction {} as failed; the pending sweeper will close it", transactionId);
+            markFailed(transactionId, ErrorCode.INTERNAL_ERROR, "Unexpected error while posting: " + cause);
+        } catch (RuntimeException secondary) {
+            cause.addSuppressed(secondary);
+            log.error("Could not mark transaction {} as failed; the pending sweeper will close it",
+                    transactionId, secondary);
         }
     }
 
