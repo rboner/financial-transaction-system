@@ -18,7 +18,7 @@
     "IDEMPOTENCY_KEY_MISSING": "The transaction key was not sent. Reopen the form and try again.",
     "TRANSACTION_IN_PROGRESS": "This transaction is still in progress. Check back in a few seconds.",
     "LOCK_TIMEOUT": "The account is busy with another transaction. Try again.",
-    "PROCESSING_TIMEOUT": "The transaction did not finish in time. Check its result in the transaction history.",
+    "PROCESSING_TIMEOUT": "The transaction did not finish in time and was cancelled. No money moved.",
     "CONCURRENT_MODIFICATION": "Someone else changed this record. Reload the page.",
     "VALIDATION_FAILED": "Some fields are invalid.",
     "MALFORMED_REQUEST": "The request could not be read. Reload the page and try again.",

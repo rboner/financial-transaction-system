@@ -63,6 +63,7 @@ export function CustomerProfileForm({ customer }: { customer: Customer }) {
               value={form[field.key]}
               error={Boolean(errors[field.key])}
               helperText={errors[field.key]}
+              disabled={mutation.isPending}
               onChange={(event) => {
                 mutation.reset()
                 setForm({ ...form, [field.key]: event.target.value })

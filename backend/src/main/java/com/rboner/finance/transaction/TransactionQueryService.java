@@ -88,7 +88,7 @@ class TransactionQueryService {
         Account account = findAccount(accountId);
         accountAccess.requireReadable(user, account);
         BigDecimal balance = account.isSystem()
-                ? ledgerEntries.sumAmountUntil(accountId, at)
+                ? ledgerEntries.sumAmountUntil(accountId, at).setScale(2)
                 : ledgerEntries.findFirstByAccountIdAndCreatedAtLessThanEqualOrderByCreatedAtDescIdDesc(accountId, at)
                         .map(LedgerEntry::getBalanceAfter)
                         .orElse(BigDecimal.ZERO.setScale(2));

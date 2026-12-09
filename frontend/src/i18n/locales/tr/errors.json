@@ -18,7 +18,7 @@
     "IDEMPOTENCY_KEY_MISSING": "İşlem anahtarı gönderilmedi. Formu yeniden açıp tekrar deneyin.",
     "TRANSACTION_IN_PROGRESS": "Aynı işlem hâlâ sürüyor. Birkaç saniye sonra tekrar bakın.",
     "LOCK_TIMEOUT": "Hesap şu an başka bir işlemle meşgul. Yeniden deneyin.",
-    "PROCESSING_TIMEOUT": "İşlem zamanında tamamlanamadı. Sonucunu işlem geçmişinden kontrol edin.",
+    "PROCESSING_TIMEOUT": "İşlem zamanında tamamlanamadı ve iptal edildi, para hareket etmedi.",
     "CONCURRENT_MODIFICATION": "Kayıt başka biri tarafından değiştirildi. Sayfayı yenileyin.",
     "VALIDATION_FAILED": "Bazı alanlar geçersiz.",
     "MALFORMED_REQUEST": "İstek okunamadı. Sayfayı yenileyip tekrar deneyin.",

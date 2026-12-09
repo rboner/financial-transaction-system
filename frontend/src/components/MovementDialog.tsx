@@ -68,6 +68,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
   const fieldErrors = fieldErrorsOf(mutation.error)
   const recordedFailure = mutation.error instanceof ApiError ? mutation.error.transaction : undefined
   const outcomeUnknown = canResendSameKey(mutation.error)
+  const fieldsLocked = outcomeUnknown || mutation.isPending
   const recipientMismatch = recipient.data && recipient.data.currency !== account.currency
   const targetInvalid = touched && !ACCOUNT_NUMBER.test(targetNumber)
   const amountInvalid = (touched && !amount) || Boolean(fieldErrors.amount)
@@ -117,6 +118,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
                   label={t('movement.recipient.label')}
                   value={targetNumber}
                   onChange={(event) => setTargetNumber(event.target.value.replace(/\D/g, '').slice(0, 10))}
+                  disabled={fieldsLocked}
                   error={targetInvalid || recipient.isError || Boolean(recipientMismatch)}
                   helperText={recipientHint()}
                   slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'off' } }}
@@ -127,6 +129,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
                 label={t('common:fields.amount')}
                 value={amountText}
                 onChange={(event) => setAmountText(event.target.value)}
+                disabled={fieldsLocked}
                 error={amountInvalid}
                 helperText={
                   amountInvalid ? t('movement.amount.invalid') : t('movement.amount.example', { example: formatNumber('1250.50') })
@@ -145,6 +148,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
                 label={t('movement.descriptionLabel')}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
+                disabled={fieldsLocked}
                 slotProps={{ htmlInput: { maxLength: 255 } }}
               />
               {mutation.error && (

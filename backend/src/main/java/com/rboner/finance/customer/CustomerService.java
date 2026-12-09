@@ -10,6 +10,7 @@ import com.rboner.finance.security.AccessPolicy;
 import com.rboner.finance.security.AppUser;
 import com.rboner.finance.security.AppUserRepository;
 import com.rboner.finance.security.CurrentUser;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Locale;
@@ -29,6 +30,7 @@ import org.springframework.util.StringUtils;
 public class CustomerService {
 
     private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
+    private static final String UNIQUE_VIOLATION = "23505";
 
     private final CustomerRepository customers;
     private final AppUserRepository users;
@@ -115,8 +117,12 @@ public class CustomerService {
     private static <T> T saveUnique(Supplier<T> save, ErrorCode conflict) {
         try {
             return save.get();
-        } catch (DataIntegrityViolationException duplicate) {
-            throw new ApiException(conflict);
+        } catch (DataIntegrityViolationException violation) {
+            if (violation.getMostSpecificCause() instanceof SQLException sql
+                    && UNIQUE_VIOLATION.equals(sql.getSQLState())) {
+                throw new ApiException(conflict);
+            }
+            throw violation;
         }
     }
 }

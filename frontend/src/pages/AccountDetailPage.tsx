@@ -36,8 +36,7 @@ export function AccountDetailPage() {
     },
   })
 
-  if (account.error) return <ErrorNotice error={account.error} />
-  if (!account.data) return <LoadingState />
+  if (!account.data) return account.error ? <ErrorNotice error={account.error} /> : <LoadingState />
 
   const data = account.data
   const isAdmin = user.role === 'ADMIN'
@@ -56,6 +55,8 @@ export function AccountDetailPage() {
         <Icon symbol={BackIcon} fontSize="small" />
         {isAdmin ? t('detail.backToCustomer') : t('page.title')}
       </Link>
+
+      <ErrorNotice error={account.error} />
 
       <Card>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 3, p: 3 }}>

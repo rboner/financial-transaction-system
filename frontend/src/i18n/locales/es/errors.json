@@ -18,7 +18,7 @@
     "IDEMPOTENCY_KEY_MISSING": "No se ha enviado la clave de transacción. Vuelva a abrir el formulario e inténtelo de nuevo.",
     "TRANSACTION_IN_PROGRESS": "Esta transacción todavía está en curso. Vuelva a comprobarlo en unos segundos.",
     "LOCK_TIMEOUT": "La cuenta está ocupada con otra transacción. Inténtelo de nuevo.",
-    "PROCESSING_TIMEOUT": "La transacción no ha finalizado a tiempo. Compruebe el resultado en el historial de transacciones.",
+    "PROCESSING_TIMEOUT": "La transacción no ha finalizado a tiempo y se ha cancelado. No se ha movido dinero.",
     "CONCURRENT_MODIFICATION": "Otra persona ha modificado este registro. Vuelva a cargar la página.",
     "VALIDATION_FAILED": "Algunos campos no son válidos.",
     "MALFORMED_REQUEST": "No se ha podido leer la solicitud. Vuelva a cargar la página e inténtelo de nuevo.",

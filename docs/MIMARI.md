@@ -128,7 +128,7 @@ Tutarlılık tek bir yere bırakılmadı, katman katman korunur:
 
 ## 8. Raporlama ve indeksler
 
-Raporlar tek bir SQL sorgusuyla toplanır: `SUM(...) FILTER (WHERE ...)` aynı tarama içinde giriş, çıkış ve durum sayılarını hesaplar. Uygulamaya yalnızca sonuç satırları gelir, işlemler belleğe yüklenmez. Sistem geneli toplamlar para birimine göre ayrılır, çünkü TL ile doları toplamak anlamsızdır.
+Raporlar tek bir SQL sorgusuyla toplanır: `SUM(...) FILTER (WHERE ...)` aynı tarama içinde giriş, çıkış ve durum sayılarını hesaplar. Uygulamaya yalnızca sonuç satırları gelir, işlemler belleğe yüklenmez. Sistem geneli toplamlar para birimine göre ayrılır, çünkü TL ile doları toplamak anlamsızdır. Rapor, ekstre ve işlem detayı sorguları salt okunur bir `REPEATABLE READ` transaction içinde çalışır, böylece bir ekstrenin devreden bakiyesi, toplamları ve satırları aynı anlık görüntüden gelir.
 
 Gün, hafta ve ay sınırları `date_trunc(..., created_at AT TIME ZONE 'Europe/Istanbul')` ile çizilir. Zaman damgaları UTC saklanır. Saat dilimi veritabanı tarihsel farkları da bilir: Türkiye 2016'ya kadar kışın UTC+2 kullanıyordu ve rapor testleri bunu yakaladı.
 
@@ -147,7 +147,7 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 
 ## 9. Hata yönetimi, güvenlik ve loglama
 
-**Hata gövdesi.** Tüm hatalar RFC 9457 `application/problem+json` biçimindedir ve makinece okunur bir `code` alanı taşır (`INSUFFICIENT_FUNDS`, `VALIDATION_FAILED` gibi). Doğrulama hataları alan bazında listelenir. FAILED olarak kaydedilen bir para hareketi hata kodunun durumunu döner (iş kuralı reddinde 422, `LOCK_TIMEOUT` ve `PROCESSING_TIMEOUT` için 503) ve gövdesinde kaydedilen işlem (işlem numarası dahil) bulunur. Beklenmeyen hatalarda yığın izi dışarı verilmez.
+**Hata gövdesi.** Tüm hatalar RFC 9457 `application/problem+json` biçimindedir ve makinece okunur bir `code` alanı taşır (`INSUFFICIENT_FUNDS`, `VALIDATION_FAILED` gibi). Doğrulama hataları alan bazında listelenir. FAILED olarak kaydedilen bir para hareketi hata kodunun durumunu döner (iş kuralı reddinde 422, `LOCK_TIMEOUT` ve `PROCESSING_TIMEOUT` için 503, beklenmeyen bir hatadan sonra FAILED kaydedilen işlem aynı anahtarla tekrar gönderildiğinde `INTERNAL_ERROR` için 500) ve gövdesinde kaydedilen işlem (işlem numarası dahil) bulunur. Beklenmeyen hatalarda yığın izi dışarı verilmez.
 
 **Kimlik doğrulama ve yetki.** JWT (HS256) ve iki rol vardır. Yönetici her şeyi görür. Müşteri yalnızca kendi müşteri kaydını, hesaplarını, işlemlerini ve raporlarını görür, yalnızca kendi hesabından para hareket ettirir. Kurum geneli raporlar ve mutabakat yöneticiye özeldir. Sahiplik kontrolü servis katmanındadır, URL'deki bir id'yi değiştirmek başka bir müşterinin verisini açmaz. Bir müşterinin işlem detayında karşı tarafın bakiyesi gösterilmez.
 

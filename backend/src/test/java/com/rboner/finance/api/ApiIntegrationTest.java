@@ -268,6 +268,10 @@ class ApiIntegrationTest extends IntegrationTest {
     void historyDateFilterCoversWholeIstanbulDaysWithBothEndsIncluded() {
         CustomerWithLogin owner = data.customer();
         AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        clock.set("2019-03-04T23:30:00+03:00");
+        money.deposit(owner.user(), TestData.key(), new DepositRequest(account.id(), new BigDecimal("1.00"), null));
+        clock.set("2019-03-05T00:30:00+03:00");
+        money.deposit(owner.user(), TestData.key(), new DepositRequest(account.id(), new BigDecimal("5.00"), null));
         clock.set("2019-03-05T23:30:00+03:00");
         money.deposit(owner.user(), TestData.key(), new DepositRequest(account.id(), new BigDecimal("10.00"), null));
         clock.set("2019-03-06T00:30:00+03:00");
@@ -279,8 +283,8 @@ class ApiIntegrationTest extends IntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(owner)))
                 .exchange();
 
-        assertThat(page).hasStatusOk().bodyJson().extractingPath("$.totalElements").isEqualTo(1);
-        assertThat(page).bodyJson().extractingPath("$.content[0].amount").isEqualTo("10.00");
+        assertThat(page).hasStatusOk().bodyJson().extractingPath("$.totalElements").isEqualTo(2);
+        assertThat(page).bodyJson().extractingPath("$.content[*].amount").isEqualTo(List.of("10.00", "5.00"));
     }
 
     @Test
@@ -348,6 +352,29 @@ class ApiIntegrationTest extends IntegrationTest {
                 .hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("EMAIL_ALREADY_EXISTS");
         assertThat(createCustomer(freshUsername() + "@example.com", existing.username()))
                 .hasStatus(409).bodyJson().extractingPath("$.code").isEqualTo("USERNAME_ALREADY_EXISTS");
+    }
+
+    @Test
+    void anIntegrityViolationOtherThanADuplicateIsNotReportedAsAConflict() {
+        String email = freshUsername() + "@example.com";
+        jdbc.sql("""
+                create function reject_customer_insert() returns trigger language plpgsql as $$
+                begin
+                    raise exception 'rejected' using errcode = 'check_violation';
+                end;
+                $$
+                """).update();
+        jdbc.sql("""
+                create trigger trg_reject_customer_insert before insert on customers
+                for each row when (new.email = '%s') execute function reject_customer_insert()
+                """.formatted(email)).update();
+        try {
+            assertThat(createCustomer(email, freshUsername()))
+                    .hasStatus(500).bodyJson().extractingPath("$.code").isEqualTo("INTERNAL_ERROR");
+        } finally {
+            jdbc.sql("drop trigger trg_reject_customer_insert on customers").update();
+            jdbc.sql("drop function reject_customer_insert()").update();
+        }
     }
 
     @Test

@@ -49,6 +49,15 @@ class BalanceAtIntegrationTest extends IntegrationTest {
                 .isEqualByComparingTo("-100.00");
     }
 
+    @Test
+    void aCashAccountWithNoEntriesYetHasATwoDecimalZeroBalance() {
+        Long cash = accounts.findByTypeAndCurrency(AccountType.SYSTEM, CurrencyCode.TRY).orElseThrow().getId();
+
+        BigDecimal balance = balanceAt(data.admin(), cash, Instant.parse("1990-01-01T00:00:00Z"));
+
+        assertThat(balance).isEqualTo(new BigDecimal("0.00"));
+    }
+
     private BigDecimal balanceAt(CurrentUser user, Long accountId, Instant at) {
         return queries.balanceAt(user, accountId, at).balance();
     }
