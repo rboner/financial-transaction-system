@@ -2,7 +2,7 @@ import { Link as RouterLink, useParams } from 'react-router'
 import { Box, Card, CardContent, CardHeader, Link, Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import BackIcon from '@material-symbols/svg-400/rounded/arrow_back.svg?react'
+import BackIcon from '@material-symbols/svg-400/outlined/arrow_back.svg?react'
 import { api } from '../../api/endpoints'
 import { AccountList, OpenAccountButton } from '../../components/AccountList'
 import { CustomerProfileForm } from '../../components/CustomerProfileForm'
@@ -43,7 +43,7 @@ export function CustomerDetailPage() {
                 {t('detail.accounts')}
               </Typography>
               <ErrorNotice error={accounts.error} />
-              {accounts.data && <AccountList accounts={accounts.data} />}
+              {accounts.data && <AccountList accounts={accounts.data} emptyAction={<OpenAccountButton customerId={customerId} />} />}
             </Box>
             <Card component="section">
               <CardHeader title={t('detail.profile')} slotProps={{ title: { variant: 'subtitle1', component: 'h2' } }} />

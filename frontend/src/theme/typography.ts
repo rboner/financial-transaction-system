@@ -1,15 +1,19 @@
 import type { ThemeOptions } from '@mui/material'
+import { FONTS } from './constants'
 
+const heading = { fontFamily: FONTS.heading, fontWeight: 600, letterSpacing: 0 }
+
+/** Sentence case everywhere: no uppercase transforms, they break the Turkish İ. */
 export const TYPOGRAPHY: ThemeOptions['typography'] = {
-  fontFamily: "'Inter Variable', system-ui, sans-serif",
-  h4: { fontSize: '32px', fontWeight: 700, lineHeight: '40px' },
-  h5: { fontSize: '24px', fontWeight: 700, lineHeight: '32px' },
-  h6: { fontSize: '18px', fontWeight: 600, lineHeight: '28px' },
-  subtitle1: { fontSize: '16px', fontWeight: 600, lineHeight: '24px' },
+  fontFamily: FONTS.body,
+  h4: { fontFamily: FONTS.body, fontSize: '36px', fontWeight: 600, lineHeight: '44px' },
+  h5: { ...heading, fontSize: '28px', lineHeight: '36px' },
+  h6: { ...heading, fontSize: '22px', lineHeight: '28px' },
+  subtitle1: { ...heading, fontSize: '18px', lineHeight: '24px' },
   subtitle2: { fontSize: '14px', fontWeight: 600, lineHeight: '20px' },
   body1: { fontSize: '16px', fontWeight: 400, lineHeight: '24px' },
   body2: { fontSize: '14px', fontWeight: 400, lineHeight: '20px' },
-  button: { fontSize: '14px', fontWeight: 600, lineHeight: '20px', textTransform: 'none' },
-  caption: { fontSize: '12px', fontWeight: 400, lineHeight: '18px' },
-  overline: { fontSize: '12px', fontWeight: 500, lineHeight: '18px', textTransform: 'none' },
+  button: { fontSize: '14px', fontWeight: 600, lineHeight: '20px', textTransform: 'none', letterSpacing: 0 },
+  caption: { fontSize: '13px', fontWeight: 400, lineHeight: '18px' },
+  overline: { fontSize: '13px', fontWeight: 600, lineHeight: '18px', textTransform: 'none', letterSpacing: 0 },
 }

@@ -10,7 +10,7 @@ const MUI_LOCALES: Record<Language, Localization> = { tr: trTR, en: enUS, es: es
 
 export function createAppTheme(mode: Mode, language: Language = 'tr') {
   return createTheme(
-    { palette: buildPalette(mode), typography: TYPOGRAPHY, components: COMPONENTS, shape: { borderRadius: 8 } },
+    { palette: buildPalette(mode), typography: TYPOGRAPHY, components: COMPONENTS, shape: { borderRadius: 4 } },
     MUI_LOCALES[language],
   )
 }

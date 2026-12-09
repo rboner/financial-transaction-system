@@ -41,6 +41,11 @@ export function formatMoney(amount: Money, currency: Currency): string {
   }).format(amount as unknown as number)
 }
 
+/** Outgoing money in ink with a true minus sign (U+2212); red is kept for errors and failures. */
+export const formatMoneyOut = (amount: Money, currency: Currency) => `\u2212${formatMoney(amount, currency)}`
+
+export const formatMoneyIn = (amount: Money, currency: Currency) => `+${formatMoney(amount, currency)}`
+
 export function formatNumber(amount: Money): string {
   return numberFormat('number', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     .format(amount as unknown as number)

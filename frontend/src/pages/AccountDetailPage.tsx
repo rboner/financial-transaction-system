@@ -3,15 +3,13 @@ import { Link as RouterLink, useParams } from 'react-router'
 import { Alert, Box, Button, Card, Link, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import BackIcon from '@material-symbols/svg-400/rounded/arrow_back.svg?react'
-import SendIcon from '@material-symbols/svg-400/rounded/send.svg?react'
-import DepositIcon from '@material-symbols/svg-400/rounded/download.svg?react'
-import WithdrawIcon from '@material-symbols/svg-400/rounded/upload.svg?react'
+import BackIcon from '@material-symbols/svg-400/outlined/arrow_back.svg?react'
 import { api } from '../api/endpoints'
 import { useCurrentUser } from '../auth/AuthContext'
 import { AccountHistory } from '../components/AccountHistory'
 import { AccountStatusBadge } from '../components/Badges'
 import { Icon } from '../components/Icon'
+import { DOUBLE_RULE_SX, MONO_SX } from '../components/ledgerTableStyles'
 import { MovementDialog, type MovementMode } from '../components/MovementDialog'
 import { ErrorNotice, LoadingState } from '../components/Notice'
 import { StatementView } from '../components/StatementView'
@@ -50,7 +48,7 @@ export function AccountDetailPage() {
         to={isAdmin ? `/musteriler/${data.customerId}` : '/hesaplar'}
         underline="hover"
         variant="body2"
-        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 2, color: 'text.secondary' }}
+        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 3, color: 'primary.text', fontWeight: 600 }}
       >
         <Icon symbol={BackIcon} fontSize="small" />
         {isAdmin ? t('detail.backToCustomer') : t('page.title')}
@@ -59,66 +57,79 @@ export function AccountDetailPage() {
       <ErrorNotice error={account.error} />
 
       <Card>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 3, p: 3 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 3, p: 3 }}>
           <Box>
             <Typography variant="h5" component="h1">
               {data.name}
             </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mt: 1 }}>
+            <Typography variant="subtitle2" component="p" sx={{ color: 'text.secondary', mt: 1.5 }}>
               {t('detail.availableBalance')}
             </Typography>
-            <Typography variant="h4" component="p">
+            <Typography variant="h4" component="p" sx={{ ...DOUBLE_RULE_SX, mt: 0.5, pb: 0.5 }}>
               {formatMoney(data.balance, data.currency)}
             </Typography>
           </Box>
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-            <Button variant="contained" startIcon={<Icon symbol={SendIcon} />} disabled={!active} onClick={() => open('transfer')}>
+            <Button variant="contained" disabled={!active} onClick={() => open('transfer')}>
               {t('movement.action.transfer')}
             </Button>
-            <Button variant="outlined" startIcon={<Icon symbol={DepositIcon} />} disabled={!active} onClick={() => open('deposit')}>
+            <Button variant="outlined" disabled={!active} onClick={() => open('deposit')}>
               {t('movement.action.deposit')}
             </Button>
-            <Button variant="outlined" startIcon={<Icon symbol={WithdrawIcon} />} disabled={!active} onClick={() => open('withdraw')}>
+            <Button variant="outlined" disabled={!active} onClick={() => open('withdraw')}>
               {t('movement.action.withdraw')}
             </Button>
           </Stack>
         </Box>
         <Box
+          component="dl"
           sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            columnGap: 4,
-            rowGap: 1,
-            px: 3,
-            py: 1.5,
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' },
+            gap: 2,
+            mx: 3,
+            my: 0,
+            py: 2.5,
             borderTop: 1,
             borderColor: 'divider',
-            typography: 'body2',
-            color: 'text.secondary',
-            '& strong': { color: 'text.primary', fontWeight: 'medium' },
+            '& dt': { typography: 'subtitle2', color: 'text.secondary', mb: 0.5 },
+            '& dd': { m: 0, typography: 'body2', color: 'text.primary' },
           }}
         >
-          <span>{t('detail.accountNumber')} <strong>{data.accountNumber}</strong></span>
-          <span>{t('common:fields.currency')} <strong>{data.currency}</strong></span>
-          <span>{t('detail.openedOn')} <strong>{formatInstantDate(data.createdAt)}</strong></span>
-          <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
-            {t('common:fields.status')} <AccountStatusBadge status={data.status} />
-          </Box>
-          {isAdmin && (
-            <Button
-              size="small"
-              variant="outlined"
-              color={active ? 'error' : 'primary'}
-              loading={statusChange.isPending}
-              onClick={() => statusChange.mutate(active ? 'PASSIVE' : 'ACTIVE')}
-            >
-              {active ? t('detail.deactivate') : t('detail.activate')}
-            </Button>
-          )}
+          <div>
+            <dt>{t('detail.accountNumber')}</dt>
+            <dd>
+              <Box component="span" sx={MONO_SX}>{data.accountNumber}</Box>
+            </dd>
+          </div>
+          <div>
+            <dt>{t('common:fields.currency')}</dt>
+            <dd>{data.currency}</dd>
+          </div>
+          <div>
+            <dt>{t('detail.openedOn')}</dt>
+            <dd>{formatInstantDate(data.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>{t('common:fields.status')}</dt>
+            <Box component="dd" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+              <AccountStatusBadge status={data.status} />
+              {isAdmin && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color={active ? 'error' : 'primary'}
+                  loading={statusChange.isPending}
+                  onClick={() => statusChange.mutate(active ? 'PASSIVE' : 'ACTIVE')}
+                >
+                  {active ? t('detail.deactivate') : t('detail.activate')}
+                </Button>
+              )}
+            </Box>
+          </div>
         </Box>
         {!active && (
-          <Alert severity="info" sx={{ m: 2, mt: 0 }}>
+          <Alert severity="info" sx={{ m: 3, mt: 0 }}>
             {t('detail.inactiveNotice')}
           </Alert>
         )}
@@ -126,7 +137,7 @@ export function AccountDetailPage() {
       </Card>
 
       <Card sx={{ mt: 3 }}>
-        <Tabs value={tab} onChange={(_, value: DetailTab) => setTab(value)} sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs value={tab} onChange={(_, value: DetailTab) => setTab(value)} sx={{ px: 3, borderBottom: 1, borderColor: 'divider' }}>
           <Tab value="history" label={t('detail.tabs.history')} />
           <Tab value="statement" label={t('detail.tabs.statement')} />
         </Tabs>
