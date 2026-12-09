@@ -27,7 +27,7 @@ class PageRequestsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0, 1", "0, 20", "0, 100"})
+    @CsvSource({"0, 1", "0, 20", "0, 100", "21474836, 100"})
     void acceptsPagesFromZeroAndSizesFromOneToOneHundred(int page, int size) {
         Pageable pageable = PageRequests.of(page, size);
 
@@ -39,6 +39,13 @@ class PageRequestsTest {
     @CsvSource({"-1, 20", "0, 0", "0, 101"})
     void rejectsNegativePagesAndSizesOutsideOneToOneHundred(int page, int size) {
         assertThatThrownBy(() -> PageRequests.of(page, size))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
+    }
+
+    @Test
+    void rejectsPagesWhoseOffsetDoesNotFitInAnInt() {
+        assertThatThrownBy(() -> PageRequests.of(21474837, 100))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.VALIDATION_FAILED));
     }

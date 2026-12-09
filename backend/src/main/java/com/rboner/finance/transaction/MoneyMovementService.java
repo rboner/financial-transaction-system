@@ -114,7 +114,7 @@ public class MoneyMovementService {
                     .map(existing -> replay(existing, request))
                     .orElseThrow(() -> concurrentDuplicate);
         }
-        return post(transactionId);
+        return post(transactionId, command.type());
     }
 
     private Optional<FinancialTransaction> findPrevious(IdempotentRequest request) {
@@ -127,14 +127,16 @@ public class MoneyMovementService {
         return tx.getId();
     }
 
-    private MovementOutcome post(UUID transactionId) {
+    private MovementOutcome post(UUID transactionId, TransactionType type) {
         Timer.Sample timing = metrics.start();
         try {
             transactionTemplate.executeWithoutResult(status -> ledgerPosting.post(transactionId));
         } catch (PessimisticLockingFailureException lockTimeout) {
             markFailed(transactionId, ErrorCode.LOCK_TIMEOUT, "Account lock could not be acquired in time");
         } catch (RuntimeException unexpected) {
-            markFailedQuietly(transactionId, unexpected);
+            if (markFailedQuietly(transactionId, unexpected)) {
+                metrics.failed(type, ErrorCode.INTERNAL_ERROR);
+            }
             throw unexpected;
         }
         TransactionResponse result = load(transactionId);
@@ -170,20 +172,26 @@ public class MoneyMovementService {
         return new MovementOutcome(transaction, replayed);
     }
 
-    private void markFailed(UUID transactionId, ErrorCode code, String reason) {
-        transactionTemplate.executeWithoutResult(status -> transactions.findByIdForUpdate(transactionId)
+    private boolean markFailed(UUID transactionId, ErrorCode code, String reason) {
+        Boolean marked = transactionTemplate.execute(status -> transactions.findByIdForUpdate(transactionId)
                 .filter(FinancialTransaction::isPending)
-                .ifPresent(tx -> tx.markFailed(code, reason, clock.instant())));
+                .map(tx -> {
+                    tx.markFailed(code, reason, clock.instant());
+                    return true;
+                })
+                .orElse(false));
+        return Boolean.TRUE.equals(marked);
     }
 
     /** The original failure is what the caller sees; a failure to record it travels along as a suppressed cause. */
-    private void markFailedQuietly(UUID transactionId, RuntimeException cause) {
+    private boolean markFailedQuietly(UUID transactionId, RuntimeException cause) {
         try {
-            markFailed(transactionId, ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.defaultMessage());
+            return markFailed(transactionId, ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.defaultMessage());
         } catch (RuntimeException secondary) {
             cause.addSuppressed(secondary);
             log.error("Could not mark transaction {} as failed; the pending sweeper will close it",
                     transactionId, secondary);
+            return false;
         }
     }
 

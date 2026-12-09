@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -27,9 +29,11 @@ class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final ProblemFactory problems;
+    private final MessageSource messages;
 
-    GlobalExceptionHandler(ProblemFactory problems) {
+    GlobalExceptionHandler(ProblemFactory problems, MessageSource messages) {
         this.problems = problems;
+        this.messages = messages;
     }
 
     @ExceptionHandler(ApiException.class)
@@ -64,8 +68,13 @@ class GlobalExceptionHandler {
         return validationProblem(errors);
     }
 
-    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class,
-            PropertyReferenceException.class})
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String message = messages.getMessage("finance.validation.invalidValue", null, LocaleContextHolder.getLocale());
+        return validationProblem(List.of(Map.of("field", ex.getName(), "message", message)));
+    }
+
+    @ExceptionHandler({MissingServletRequestParameterException.class, PropertyReferenceException.class})
     ProblemDetail handleBadParameter(Exception ex) {
         return problems.create(ErrorCode.VALIDATION_FAILED, ex.getMessage());
     }

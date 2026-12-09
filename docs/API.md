@@ -11,8 +11,8 @@ All endpoints live under `/api/v1`. In the running application the interactive d
 - **Authentication.** Every endpoint except `POST /auth/login` requires `Authorization: Bearer <token>`.
 - **Amounts.** Carried as decimal strings in requests and responses: `"1250.50"`. At most two decimal places, and the value must be greater than zero.
 - **Idempotency.** The three POST requests that move money require an `Idempotency-Key` header (8 to 100 characters of letters, digits, `-` or `_`; a UUID is recommended). A request repeated with the same key returns the first result.
-- **Dates.** `from` and `to` in filters are calendar days (`2026-12-01`), both ends are inclusive, and they are interpreted in Istanbul time. Timestamps in responses are UTC ISO-8601.
-- **Paging.** `page` (starts at 0), `size` (1 to 100), `sort` and `direction` (`ASC`, `DESC`). Response: `content`, `page`, `size`, `totalElements`, `totalPages`.
+- **Dates.** `from` and `to` in filters are calendar days (`2026-12-01`), both ends are inclusive, and they are interpreted in Istanbul time. Dates, and the `at` moment of `balance-at`, must fall between 1900-01-01 and 9999-12-31; anything outside returns `VALIDATION_FAILED`. Timestamps in responses are UTC ISO-8601.
+- **Paging.** `page` (starts at 0; `page` × `size` may not exceed 2147483647), `size` (1 to 100), `sort` and `direction` (`ASC`, `DESC`). Response: `content`, `page`, `size`, `totalElements`, `totalPages`.
 - **Language.** The `Accept-Language` header (`tr`, `en`, `es`) sets the language of the field messages in validation errors. If the header is missing or another language is requested, English is returned. `code` and `detail` do not depend on the language; the client picks the text to show based on the code.
 - **Request ID.** Every response carries an `X-Request-Id` header. Sharing this value when reporting an error makes the logs easier to find.
 
@@ -91,7 +91,7 @@ All endpoints live under `/api/v1`. In the running application the interactive d
 | POST | `/transactions/withdrawals` | Administrator, owner | Body: `accountId`, `amount`, optional `description`. |
 | POST | `/transactions/transfers` | Administrator, owner of the source account | Body: `fromAccountId`, `toAccountNumber`, `amount`, optional `description`. |
 | GET | `/transactions/{id}` | Administrator, either party | Transaction detail and ledger entries. A customer sees only the entry for their own account. |
-| GET | `/accounts/{id}/transactions` | Administrator, owner | Account history. Filters: `from`, `to`, `type`, `status`, `minAmount`, `maxAmount`. Sorting: `createdAt`, `amount`. |
+| GET | `/accounts/{id}/transactions` | Administrator, owner | Account history. Filters: `from`, `to`, `type`, `status`, `minAmount`, `maxAmount`. `minAmount` and `maxAmount` take at most 17 digits before and 2 after the decimal point. Sorting: `createdAt`, `amount`. |
 | GET | `/transactions` | Administrator | All transactions, with the same filters and an optional `accountId`. |
 
 A successful money movement returns `201 Created`. A repeat with the same key returns `200 OK` and `Idempotent-Replayed: true`.
@@ -163,8 +163,8 @@ Tüm uç noktalar `/api/v1` altındadır. Çalışan uygulamada etkileşimli dok
 - **Kimlik doğrulama.** `POST /auth/login` dışındaki tüm uç noktalar `Authorization: Bearer <token>` ister.
 - **Tutarlar.** İstekte ve yanıtta ondalık metin olarak taşınır: `"1250.50"`. En fazla iki ondalık basamak, sıfırdan büyük olmalı.
 - **Idempotency.** Para hareketi yapan üç POST isteği `Idempotency-Key` başlığı ister (8 ile 100 karakter arası harf, rakam, `-` veya `_`; UUID önerilir). Aynı anahtarla tekrarlanan istek ilk sonucu döner.
-- **Tarihler.** Filtrelerdeki `from` ve `to` takvim günüdür (`2026-12-01`), iki uç da dahildir ve İstanbul saatine göre yorumlanır. Yanıtlardaki zaman damgaları UTC ISO-8601'dir.
-- **Sayfalama.** `page` (0'dan başlar), `size` (1 ile 100 arası), `sort` ve `direction` (`ASC`, `DESC`). Yanıt: `content`, `page`, `size`, `totalElements`, `totalPages`.
+- **Tarihler.** Filtrelerdeki `from` ve `to` takvim günüdür (`2026-12-01`), iki uç da dahildir ve İstanbul saatine göre yorumlanır. Tarihler ve `balance-at` isteğindeki `at` anı 1900-01-01 ile 9999-12-31 arasında olmalıdır, dışındaki değerler `VALIDATION_FAILED` döner. Yanıtlardaki zaman damgaları UTC ISO-8601'dir.
+- **Sayfalama.** `page` (0'dan başlar; `page` × `size` 2147483647'yi aşamaz), `size` (1 ile 100 arası), `sort` ve `direction` (`ASC`, `DESC`). Yanıt: `content`, `page`, `size`, `totalElements`, `totalPages`.
 - **Dil.** `Accept-Language` başlığı (`tr`, `en`, `es`) doğrulama hatalarındaki alan mesajlarının dilini belirler. Başlık yoksa veya başka bir dil istenirse İngilizce döner. `code` ve `detail` dilden bağımsızdır, istemci gösterilecek metni koda göre seçer.
 - **İstek kimliği.** Her yanıt bir `X-Request-Id` başlığı taşır. Hata bildirirken bu değeri paylaşmak logları bulmayı kolaylaştırır.
 
@@ -243,7 +243,7 @@ Tüm uç noktalar `/api/v1` altındadır. Çalışan uygulamada etkileşimli dok
 | POST | `/transactions/withdrawals` | Yönetici, sahibi | Gövde: `accountId`, `amount`, isteğe bağlı `description`. |
 | POST | `/transactions/transfers` | Yönetici, kaynak hesabın sahibi | Gövde: `fromAccountId`, `toAccountNumber`, `amount`, isteğe bağlı `description`. |
 | GET | `/transactions/{id}` | Yönetici, taraflardan biri | İşlem detayı ve defter kayıtları. Müşteri yalnızca kendi hesabının kaydını görür. |
-| GET | `/accounts/{id}/transactions` | Yönetici, sahibi | Hesap geçmişi. Filtreler: `from`, `to`, `type`, `status`, `minAmount`, `maxAmount`. Sıralama: `createdAt`, `amount`. |
+| GET | `/accounts/{id}/transactions` | Yönetici, sahibi | Hesap geçmişi. Filtreler: `from`, `to`, `type`, `status`, `minAmount`, `maxAmount`. `minAmount` ve `maxAmount` ondalık ayırıcıdan önce en fazla 17, sonra en fazla 2 basamak alır. Sıralama: `createdAt`, `amount`. |
 | GET | `/transactions` | Yönetici | Tüm işlemler, aynı filtrelerle ve isteğe bağlı `accountId` ile. |
 
 Başarılı para hareketi `201 Created` döner. Aynı anahtarla tekrarı `200 OK` ve `Idempotent-Replayed: true` döner.

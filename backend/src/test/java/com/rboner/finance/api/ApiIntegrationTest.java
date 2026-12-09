@@ -297,6 +297,45 @@ class ApiIntegrationTest extends IntegrationTest {
                 .hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            /api/v1/accounts/{id}/transactions?minAmount=1E131072                 | "field":"minAmount"
+            /api/v1/accounts/{id}/transactions?maxAmount=0.001                    | "field":"maxAmount"
+            /api/v1/accounts/{id}/transactions?from=1899-12-31                    | dates must be between
+            /api/v1/accounts/{id}/transactions?to=+999999999-12-31                | dates must be between
+            /api/v1/accounts/{id}/transactions?page=21474837&size=100             | page * size
+            /api/v1/accounts/{id}/balance-at?at=+300000-01-01T00:00:00Z           | dates must be between
+            /api/v1/accounts/{id}/balance-at?at=1800-01-01T00:00:00Z              | dates must be between
+            /api/v1/reports/summary?accountId={id}&to=-999999999-01-01            | dates must be between
+            /api/v1/reports/accounts/{id}/statement?from=+300000-01-01&to=+300000-01-02 | dates must be between
+            """)
+    void outOfRangeQueryParametersAreValidationErrors(String uri, String expected) throws Exception {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+
+        MvcTestResult result = mvc.get().uri(uri, account.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(owner)))
+                .exchange();
+
+        assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+        assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains(expected);
+    }
+
+    @Test
+    void aMalformedParameterIsAFieldErrorWithoutFrameworkText() throws Exception {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+
+        MvcTestResult result = mvc.get().uri("/api/v1/accounts/{id}/transactions?status=FOO", account.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(owner)))
+                .header(HttpHeaders.ACCEPT_LANGUAGE, "tr")
+                .exchange();
+
+        assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+        assertThat(fieldMessages(result)).containsExactly(entry("status", "Değer geçersiz."));
+        assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8)).doesNotContain("java.");
+    }
+
     @Test
     void customersCannotReadAnotherCustomersAccount() {
         AccountResponse account = data.account(data.customer(), CurrencyCode.TRY);

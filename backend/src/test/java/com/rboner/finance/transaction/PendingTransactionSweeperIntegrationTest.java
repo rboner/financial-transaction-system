@@ -15,6 +15,8 @@ import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
 import com.rboner.finance.transaction.TransactionDtos.DepositRequest;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -23,6 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiFunction;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +57,9 @@ class PendingTransactionSweeperIntegrationTest extends IntegrationTest {
 
     @Autowired
     TransactionTemplate transactionTemplate;
+
+    @Autowired
+    MeterRegistry registry;
 
     private CustomerWithLogin owner;
     private AccountResponse account;
@@ -118,11 +124,37 @@ class PendingTransactionSweeperIntegrationTest extends IntegrationTest {
         assertFailedWithProcessingTimeout(held);
     }
 
+    @Test
+    void eachTimedOutTransactionIsCountedOnceInTheMetrics() {
+        double before = timedOutWithdrawals();
+        UUID stale = pending(TestData.key(), cutoff.minusSeconds(1),
+                (customer, cash) -> MovementCommand.withdrawal(customer, cash, AMOUNT, null));
+
+        sweeper.failStalePendingTransactions();
+        assertFailedWithProcessingTimeout(stale);
+        sweeper.failStalePendingTransactions();
+
+        assertThat(timedOutWithdrawals()).isEqualTo(before + 1);
+    }
+
+    private double timedOutWithdrawals() {
+        Counter counter = registry.find(MovementMetrics.COUNT)
+                .tags("type", "WITHDRAWAL", "status", "FAILED", "reason", "PROCESSING_TIMEOUT")
+                .counter();
+        return counter == null ? 0 : counter.count();
+    }
+
     private UUID pendingDeposit(String idempotencyKey, Instant createdAt) {
+        return pending(idempotencyKey, createdAt,
+                (customer, cash) -> MovementCommand.deposit(cash, customer, AMOUNT, null));
+    }
+
+    private UUID pending(String idempotencyKey, Instant createdAt,
+                         BiFunction<Account, Account, MovementCommand> commandFor) {
         return transactionTemplate.execute(status -> {
-            Account target = accounts.findById(account.id()).orElseThrow();
+            Account customer = accounts.findById(account.id()).orElseThrow();
             Account cash = accounts.findByTypeAndCurrency(AccountType.SYSTEM, CurrencyCode.TRY).orElseThrow();
-            MovementCommand command = MovementCommand.deposit(cash, target, AMOUNT, null);
+            MovementCommand command = commandFor.apply(customer, cash);
             IdempotentRequest request =
                     new IdempotentRequest(owner.user().userId(), idempotencyKey, RequestFingerprint.of(command));
             FinancialTransaction tx = FinancialTransaction.pending(

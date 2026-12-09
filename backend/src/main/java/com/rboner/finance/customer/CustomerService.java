@@ -13,7 +13,6 @@ import com.rboner.finance.security.CurrentUser;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,9 +78,10 @@ public class CustomerService {
             throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
         Instant now = clock.instant();
-        customer.updateProfile(profile, now);
-        saveUnique(() -> customers.saveAndFlush(customer), ErrorCode.EMAIL_ALREADY_EXISTS);
-        events.publishEvent(new CustomerProfileUpdated(customerId, actor.userId(), now));
+        if (customer.updateProfile(profile, now)) {
+            saveUnique(() -> customers.saveAndFlush(customer), ErrorCode.EMAIL_ALREADY_EXISTS);
+            events.publishEvent(new CustomerProfileUpdated(customerId, actor.userId(), now));
+        }
         return CustomerResponse.from(customer);
     }
 
@@ -103,7 +103,7 @@ public class CustomerService {
     public PageResponse<CustomerResponse> list(CurrentUser actor, String query, Pageable pageable) {
         accessPolicy.requireAdmin(actor);
         Page<Customer> page = StringUtils.hasText(query)
-                ? customers.search("%" + query.trim().toLowerCase(Locale.ROOT) + "%", pageable)
+                ? customers.search("%" + query.trim() + "%", pageable)
                 : customers.findAll(pageable);
         return PageResponse.of(page, CustomerResponse::from);
     }

@@ -16,6 +16,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -99,8 +100,8 @@ class TransactionController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) TransactionType type,
             @RequestParam(required = false) TransactionStatus status,
-            @RequestParam(required = false) BigDecimal minAmount,
-            @RequestParam(required = false) BigDecimal maxAmount,
+            @RequestParam(required = false) @Digits(integer = 17, fraction = 2) BigDecimal minAmount,
+            @RequestParam(required = false) @Digits(integer = 17, fraction = 2) BigDecimal maxAmount,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "createdAt") String sort,
@@ -118,8 +119,8 @@ class TransactionController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) TransactionType type,
             @RequestParam(required = false) TransactionStatus status,
-            @RequestParam(required = false) BigDecimal minAmount,
-            @RequestParam(required = false) BigDecimal maxAmount,
+            @RequestParam(required = false) @Digits(integer = 17, fraction = 2) BigDecimal minAmount,
+            @RequestParam(required = false) @Digits(integer = 17, fraction = 2) BigDecimal maxAmount,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "createdAt") String sort,
@@ -132,7 +133,7 @@ class TransactionController {
     @Operation(summary = "Account balance at a past moment, rebuilt from the ledger")
     public BalanceAtResponse balanceAt(CurrentUser user, @PathVariable Long accountId,
                                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant at) {
-        return queryService.balanceAt(user, accountId, at);
+        return queryService.balanceAt(user, accountId, calendar.requireSupported(at));
     }
 
     private static ResponseEntity<TransactionResponse> respond(MovementOutcome outcome) {

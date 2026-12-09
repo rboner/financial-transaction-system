@@ -25,6 +25,9 @@ public final class PageRequests {
         if (size < 1 || size > MAX_PAGE_SIZE) {
             throw new ApiException(ErrorCode.VALIDATION_FAILED, "size must be between 1 and " + MAX_PAGE_SIZE);
         }
+        if ((long) page * size > Integer.MAX_VALUE) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "page * size must not exceed " + Integer.MAX_VALUE);
+        }
         return PageRequest.of(page, size);
     }
 

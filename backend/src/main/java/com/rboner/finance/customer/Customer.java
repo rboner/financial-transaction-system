@@ -48,9 +48,14 @@ public class Customer {
         this.updatedAt = now;
     }
 
-    public void updateProfile(CustomerProfile profile, Instant now) {
+    public boolean updateProfile(CustomerProfile profile, Instant now) {
+        if (firstName.equals(profile.firstName()) && lastName.equals(profile.lastName())
+                && email.equals(profile.email()) && Objects.equals(phone, profile.phone())) {
+            return false;
+        }
         apply(profile);
         this.updatedAt = Objects.requireNonNull(now);
+        return true;
     }
 
     private void apply(CustomerProfile profile) {

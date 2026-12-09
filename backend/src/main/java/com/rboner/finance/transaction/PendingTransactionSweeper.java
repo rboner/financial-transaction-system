@@ -24,11 +24,14 @@ class PendingTransactionSweeper {
 
     private final TransactionRepository transactions;
     private final AppProperties properties;
+    private final MovementMetrics metrics;
     private final Clock clock;
 
-    PendingTransactionSweeper(TransactionRepository transactions, AppProperties properties, Clock clock) {
+    PendingTransactionSweeper(TransactionRepository transactions, AppProperties properties, MovementMetrics metrics,
+                              Clock clock) {
         this.transactions = transactions;
         this.properties = properties;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -40,6 +43,7 @@ class PendingTransactionSweeper {
                 transactions.lockStalePending(now.minus(properties.transactions().pendingTimeout()), BATCH_SIZE);
         for (FinancialTransaction tx : stale) {
             tx.markFailed(ErrorCode.PROCESSING_TIMEOUT, "Transaction did not complete in time", now);
+            metrics.failed(tx.getType(), ErrorCode.PROCESSING_TIMEOUT);
             log.warn("Transaction {} was still PENDING after {} and was marked FAILED", tx.getReferenceNo(),
                     properties.transactions().pendingTimeout());
         }

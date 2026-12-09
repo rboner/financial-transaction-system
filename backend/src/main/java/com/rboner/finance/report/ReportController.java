@@ -76,7 +76,7 @@ class ReportController {
     }
 
     private LocalDate endOrToday(LocalDate to) {
-        return to != null ? to : calendar.today();
+        return to != null ? calendar.requireSupported(to) : calendar.today();
     }
 
     private static LocalDate startOrDefault(LocalDate from, LocalDate end) {

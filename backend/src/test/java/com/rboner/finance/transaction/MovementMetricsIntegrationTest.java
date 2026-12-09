@@ -12,6 +12,7 @@ import com.rboner.finance.transaction.TransactionDtos.DepositRequest;
 import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.math.BigDecimal;
+import org.springframework.dao.DataAccessException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -38,6 +39,34 @@ class MovementMetricsIntegrationTest extends IntegrationTest {
         assertThat(count("DEPOSIT", "SUCCESS", "none")).isEqualTo(depositsBefore + 1);
         assertThat(count("WITHDRAWAL", "FAILED", "INSUFFICIENT_FUNDS")).isEqualTo(rejectionsBefore + 1);
         assertThat(registry.get(MovementMetrics.POSTING_TIME).tag("type", "DEPOSIT").timer().count()).isPositive();
+    }
+
+    @Test
+    void anUnexpectedPostingErrorIsCountedAsAnInternalError() {
+        CustomerWithLogin owner = data.customer();
+        AccountResponse account = data.account(owner, CurrencyCode.TRY);
+        double before = count("DEPOSIT", "FAILED", "INTERNAL_ERROR");
+        jdbc.sql("""
+                create function fail_metrics_ledger_insert() returns trigger language plpgsql as $$
+                begin
+                    raise exception 'posting failed';
+                end;
+                $$
+                """).update();
+        jdbc.sql("""
+                create trigger trg_fail_metrics_ledger_insert before insert on ledger_entries
+                for each row when (new.account_id = %d) execute function fail_metrics_ledger_insert()
+                """.formatted(account.id())).update();
+        try {
+            assertThatThrownBy(() -> money.deposit(owner.user(), TestData.key(),
+                    new DepositRequest(account.id(), BigDecimal.TEN, null)))
+                    .isInstanceOf(DataAccessException.class);
+        } finally {
+            jdbc.sql("drop trigger trg_fail_metrics_ledger_insert on ledger_entries").update();
+            jdbc.sql("drop function fail_metrics_ledger_insert()").update();
+        }
+
+        assertThat(count("DEPOSIT", "FAILED", "INTERNAL_ERROR")).isEqualTo(before + 1);
     }
 
     private double count(String type, String status, String reason) {

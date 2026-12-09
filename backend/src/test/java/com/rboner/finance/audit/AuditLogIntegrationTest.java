@@ -8,9 +8,13 @@ import com.rboner.finance.account.AccountService;
 import com.rboner.finance.account.AccountStatus;
 import com.rboner.finance.audit.AuditLog.AuditEntry;
 import com.rboner.finance.common.money.CurrencyCode;
+import com.rboner.finance.customer.CustomerDtos.CustomerResponse;
+import com.rboner.finance.customer.CustomerDtos.UpdateCustomerRequest;
+import com.rboner.finance.customer.CustomerService;
 import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
@@ -22,6 +26,9 @@ class AuditLogIntegrationTest extends IntegrationTest {
 
     @Autowired
     AuditLog auditLog;
+
+    @Autowired
+    CustomerService customers;
 
     @Test
     void openingAndDeactivatingAnAccountIsAuditedWithItsActor() {
@@ -46,6 +53,18 @@ class AuditLogIntegrationTest extends IntegrationTest {
 
         assertThat(auditLog.page("ACCOUNT", account.accountNumber(), 0, 10).content())
                 .extracting(AuditEntry::action).containsExactly("ACCOUNT_OPENED");
+    }
+
+    @Test
+    void savingAnUnchangedProfileIsNotAChange() {
+        CustomerResponse customer = customers.get(data.admin(), data.customer().customer().id());
+
+        CustomerResponse saved = customers.update(data.admin(), customer.id(), new UpdateCustomerRequest(
+                " " + customer.firstName() + " ", customer.lastName(), customer.email().toUpperCase(Locale.ROOT), ""));
+
+        assertThat(saved.updatedAt()).isEqualTo(customer.updatedAt());
+        assertThat(auditLog.page("CUSTOMER", customer.id().toString(), 0, 10).content())
+                .extracting(AuditEntry::action).containsExactly("CUSTOMER_REGISTERED");
     }
 
     @Test

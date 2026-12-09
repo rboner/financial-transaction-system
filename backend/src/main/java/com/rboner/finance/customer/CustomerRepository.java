@@ -14,8 +14,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
 
     @Query("""
             select c from Customer c
-            where lower(concat(c.firstName, ' ', c.lastName)) like :pattern
-               or lower(c.email) like :pattern
+            where lower(concat(c.firstName, ' ', c.lastName)) like lower(:pattern)
+               or lower(c.email) like lower(:pattern)
             """)
     Page<Customer> search(@Param("pattern") String pattern, Pageable pageable);
 }
