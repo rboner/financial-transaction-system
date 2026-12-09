@@ -8,12 +8,14 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -102,15 +104,26 @@ class GlobalExceptionHandler {
         return problems.create(HttpStatus.NOT_FOUND, "NOT_FOUND", "No endpoint " + ex.getResourcePath());
     }
 
-    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    ProblemDetail handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
-        return problems.create(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", ex.getMessage());
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
+        if (ex instanceof ErrorResponse response) {
+            return frameworkProblem(ex, response);
+        }
+        log.error("Unexpected error", ex);
+        return ResponseEntity.internalServerError().body(problems.create(ErrorCode.INTERNAL_ERROR));
     }
 
-    @ExceptionHandler(Exception.class)
-    ProblemDetail handleUnexpected(Exception ex) {
-        log.error("Unexpected error", ex);
-        return problems.create(ErrorCode.INTERNAL_ERROR);
+    private ResponseEntity<ProblemDetail> frameworkProblem(Exception ex, ErrorResponse response) {
+        HttpStatusCode status = response.getStatusCode();
+        if (status.is5xxServerError()) {
+            log.error("Request failed with {}", status, ex);
+        } else {
+            log.info("Request rejected with {}: {}", status, ex.getMessage());
+        }
+        HttpStatus known = HttpStatus.resolve(status.value());
+        String code = known != null ? known.name() : "HTTP_" + status.value();
+        return ResponseEntity.status(status).headers(response.getHeaders())
+                .body(problems.create(status, code, response.getBody().getDetail()));
     }
 
     private ProblemDetail validationProblem(List<Map<String, String>> errors) {

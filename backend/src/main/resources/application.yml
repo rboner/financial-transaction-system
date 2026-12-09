@@ -33,8 +33,6 @@ spring:
       enabled: true
 
 server:
-  error:
-    include-stacktrace: never
   shutdown: graceful
 
 management:

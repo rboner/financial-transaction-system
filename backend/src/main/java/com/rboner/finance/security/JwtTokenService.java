@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 @Service
 class JwtTokenService {
 
+    static final String ISSUER = "finance-api";
     static final String ROLE_CLAIM = "role";
     static final String CUSTOMER_CLAIM = "customerId";
     static final String USERNAME_CLAIM = "username";
@@ -32,7 +33,7 @@ class JwtTokenService {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(properties.security().tokenTtl());
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
-                .issuer("finance-api")
+                .issuer(ISSUER)
                 .subject(String.valueOf(user.getId()))
                 .issuedAt(now)
                 .expiresAt(expiresAt)

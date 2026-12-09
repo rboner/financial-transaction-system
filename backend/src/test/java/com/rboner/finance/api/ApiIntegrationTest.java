@@ -14,6 +14,7 @@ import com.rboner.finance.transaction.TransactionDtos.DepositRequest;
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -26,6 +27,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -64,6 +70,9 @@ class ApiIntegrationTest extends IntegrationTest {
     @Autowired
     MoneyMovementService money;
 
+    @Autowired
+    JwtEncoder jwtEncoder;
+
     @Test
     void loginReturnsABearerTokenAndWrongPasswordsAreRejected() {
         CustomerWithLogin customer = data.customer();
@@ -89,6 +98,55 @@ class ApiIntegrationTest extends IntegrationTest {
 
         assertThat(result).hasStatus(401).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void onlyTokensFromThisIssuerAreAccepted() {
+        assertThat(mvc.get().uri("/api/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminTokenFrom("finance-api"))))
+                .hasStatusOk();
+        assertThat(mvc.get().uri("/api/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminTokenFrom("other-service"))))
+                .hasStatus(401).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void anUnsupportedContentTypeIsA415Problem() {
+        MvcTestResult result = mvc.post().uri("/api/v1/auth/login")
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("admin")
+                .exchange();
+
+        assertThat(result).hasStatus(415).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson().extractingPath("$.code").isEqualTo("UNSUPPORTED_MEDIA_TYPE");
+    }
+
+    @Test
+    void anUnsupportedMethodIsA405ProblemThatListsTheAllowedMethods() {
+        MvcTestResult result = mvc.delete().uri("/api/v1/customers/me")
+                .header(HttpHeaders.AUTHORIZATION, bearer(tokenFor(data.customer())))
+                .exchange();
+
+        assertThat(result).hasStatus(405).bodyJson().extractingPath("$.code").isEqualTo("METHOD_NOT_ALLOWED");
+        assertThat(result.getResponse().getHeader(HttpHeaders.ALLOW)).contains("GET");
+    }
+
+    @Test
+    void aPasswordOverTheBcryptByteLimitIsAFieldError() {
+        String username = freshUsername();
+
+        MvcTestResult result = mvc.post().uri("/api/v1/customers")
+                .header(HttpHeaders.AUTHORIZATION, bearer(adminToken()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"firstName": "Ayse", "lastName": "Yilmaz", "email": "%s@example.com", "username": "%s",
+                         "password": "%s"}
+                        """.formatted(username, username, "ş".repeat(40)))
+                .exchange();
+
+        assertThat(result).hasStatus(400).bodyJson().extractingPath("$.code").isEqualTo("VALIDATION_FAILED");
+        assertThat(fieldMessages(result)).containsOnlyKeys("password");
     }
 
     @Test
@@ -521,6 +579,20 @@ class ApiIntegrationTest extends IntegrationTest {
 
     private String adminToken() {
         return token(login("admin", "admin12345"));
+    }
+
+    private String adminTokenFrom(String issuer) {
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(issuer)
+                .subject(String.valueOf(data.admin().userId()))
+                .issuedAt(now)
+                .expiresAt(now.plusSeconds(300))
+                .claim("username", "admin")
+                .claim("role", "ADMIN")
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 
     private static String token(MvcTestResult login) {

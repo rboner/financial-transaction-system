@@ -160,8 +160,10 @@ Migrations are ordered with Flyway: schema, history protection triggers, cash ac
 - Passwords are stored with BCrypt. A dummy password comparison is also run for a user that does not exist, so the response time does not reveal whether a username exists.
 - In the recipient lookup, the owner's name is masked (`Ay** Yı****`). The sender can recognize the recipient, but names cannot be harvested by guessing account numbers.
 - The application does not start if the signing key is shorter than 32 bytes.
+- A token is accepted only if its issuer (`iss`) is `finance-api`. With a shared HMAC key this separates issuers; it does not stop a holder of the key from forging tokens.
+- BCrypt uses at most 72 bytes of a password, so a longer password is rejected as a field error. A Turkish letter takes two bytes.
 
-**Edge layer.** nginx is the gateway in front of the application. It limits login attempts to 10 per minute per IP, which slows down brute-force password guessing. It puts a looser limit on the general API. When a limit is exceeded, it returns 429 in problem+json format. It assigns a request ID to every request.
+**Edge layer.** nginx is the gateway in front of the application. It limits login attempts to 10 per minute per IP, which slows down brute-force password guessing. It puts a looser limit on the general API. When a limit is exceeded, it returns 429 in problem+json format. It assigns a request ID to every request. It sends a Content Security Policy and the clickjacking and MIME sniffing headers with the page and its assets; Spring Security sends the latter two with API responses.
 
 **Audit log.** Customer creation and update, account opening and account status changes are published as domain events. A separate `audit` module writes these events to the immutable `audit_log` table, inside the database transaction that makes the change, just before commit. The change and its record are committed together. If the transaction is rolled back, the record is gone too. The customer and account modules know nothing about auditing, and the audit module knows nothing about them. Personal data is not written to the audit log. Money movements are not audited separately, because they are already stored in the `transactions` table together with the user who initiated them.
 
@@ -399,8 +401,10 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Şifreler BCrypt ile saklanır. Var olmayan kullanıcı için de sahte bir şifre karşılaştırması yapılır, yanıt süresinden kullanıcı adının var olup olmadığı anlaşılmaz.
 - Alıcı sorgusunda sahibin adı maskelenir (`Ay** Yı****`). Gönderen alıcıyı tanır ama hesap numarası tahmin ederek isim toplanamaz.
 - İmza anahtarı 32 bayttan kısaysa uygulama başlamaz.
+- Token yalnızca yayıncısı (`iss`) `finance-api` ise kabul edilir. Paylaşılan HMAC anahtarıyla bu, yayıncıları birbirinden ayırır; anahtara sahip birinin token üretmesini engellemez.
+- BCrypt şifrenin en fazla 72 baytını kullanır, bu yüzden daha uzun bir şifre alan hatasıyla reddedilir. Türkçe bir harf iki bayt tutar.
 
-**Kenar katmanı.** nginx uygulamanın önündeki geçittir. Giriş denemelerini IP başına dakikada 10 ile sınırlar ve kaba kuvvetle şifre denemeyi yavaşlatır. Genel API'ye daha gevşek bir sınır koyar. Aşımda problem+json biçiminde 429 döner. Her isteğe bir istek kimliği atar.
+**Kenar katmanı.** nginx uygulamanın önündeki geçittir. Giriş denemelerini IP başına dakikada 10 ile sınırlar ve kaba kuvvetle şifre denemeyi yavaşlatır. Genel API'ye daha gevşek bir sınır koyar. Aşımda problem+json biçiminde 429 döner. Her isteğe bir istek kimliği atar. Sayfa ve dosyalarıyla birlikte bir İçerik Güvenliği Politikası (CSP) ile tıklama tuzağı (clickjacking) ve MIME tahmini başlıklarını gönderir; API yanıtlarında son ikisini Spring Security gönderir.
 
 **Denetim kaydı.** Müşteri oluşturma ve güncelleme, hesap açma ve hesap durumu değişikliği domain olayı olarak yayınlanır. Ayrı bir `audit` modülü bu olayları, değişikliği yapan veritabanı işlemi içinde ve commit'ten hemen önce, değiştirilemez `audit_log` tablosuna yazar. Değişiklik ile kaydı birlikte commit edilir. İşlem geri alınırsa kayıt da kalmaz. Müşteri ve hesap modülleri denetimi bilmez, denetim modülü de onları bilmez. Kişisel veriler denetim kaydına yazılmaz. Para hareketleri zaten `transactions` tablosunda başlatan kullanıcıyla birlikte tutulduğu için ayrıca denetlenmez.
 

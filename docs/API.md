@@ -37,14 +37,17 @@ All endpoints live under `/api/v1`. In the running application the interactive d
 | 400 | `VALIDATION_FAILED` | Field validation failed. The `errors` array lists each field and its message. |
 | 400 | `MALFORMED_REQUEST` | The body could not be read. |
 | 400 | `IDEMPOTENCY_KEY_MISSING` | A money movement request has no `Idempotency-Key`. |
+| 400 | `BAD_REQUEST` | The URL was rejected before reaching the API, for example because it contains `//` or `;`. |
 | 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | The token is missing, invalid or expired, or the sign-in credentials are wrong. |
 | 403 | `FORBIDDEN` | The resource belongs to another customer, or the operation is for administrators only. |
 | 404 | `CUSTOMER_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `TRANSACTION_NOT_FOUND` | The record does not exist. |
 | 404 | `NOT_FOUND` | No such endpoint exists. |
-| 405 | `METHOD_NOT_ALLOWED` | The path does not support this HTTP method. |
+| 405 | `METHOD_NOT_ALLOWED` | The path does not support this HTTP method. The `Allow` header lists the supported ones. |
+| 406 | `NOT_ACCEPTABLE` | The `Accept` header asks for a format the API cannot produce. |
 | 409 | `EMAIL_ALREADY_EXISTS`, `USERNAME_ALREADY_EXISTS` | A unique field conflict. |
 | 409 | `TRANSACTION_IN_PROGRESS` | The first request with the same key is still being processed. |
 | 409 | `CONCURRENT_MODIFICATION` | The record was changed by another request at the same time. |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | The body is not in a supported format; send `Content-Type: application/json`. |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | The key was already used with a different request. |
 | 422 | `SAME_ACCOUNT` | The source and target accounts are the same. No transaction record is created. |
 | 422 | `INSUFFICIENT_FUNDS`, `ACCOUNT_INACTIVE`, `CURRENCY_MISMATCH`, `AMOUNT_LIMIT_EXCEEDED` | A business rule rejected the request. The transaction was recorded as FAILED, and the body contains `transaction`. |
@@ -189,14 +192,17 @@ Tüm uç noktalar `/api/v1` altındadır. Çalışan uygulamada etkileşimli dok
 | 400 | `VALIDATION_FAILED` | Alan doğrulaması başarısız. `errors` dizisi alan ve mesajı listeler. |
 | 400 | `MALFORMED_REQUEST` | Gövde okunamadı. |
 | 400 | `IDEMPOTENCY_KEY_MISSING` | Para hareketi isteğinde `Idempotency-Key` yok. |
+| 400 | `BAD_REQUEST` | URL API'ye ulaşmadan reddedildi, örneğin `//` veya `;` içeriyor. |
 | 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS` | Token yok, geçersiz veya süresi dolmuş, ya da giriş bilgisi hatalı. |
 | 403 | `FORBIDDEN` | Kaynak başka bir müşteriye ait veya işlem yöneticiye özel. |
 | 404 | `CUSTOMER_NOT_FOUND`, `ACCOUNT_NOT_FOUND`, `TRANSACTION_NOT_FOUND` | Kayıt yok. |
 | 404 | `NOT_FOUND` | Böyle bir uç nokta yok. |
-| 405 | `METHOD_NOT_ALLOWED` | Yol bu HTTP yöntemini desteklemiyor. |
+| 405 | `METHOD_NOT_ALLOWED` | Yol bu HTTP yöntemini desteklemiyor. `Allow` başlığı desteklenenleri listeler. |
+| 406 | `NOT_ACCEPTABLE` | `Accept` başlığı API'nin üretemediği bir biçim istiyor. |
 | 409 | `EMAIL_ALREADY_EXISTS`, `USERNAME_ALREADY_EXISTS` | Tekil alan çakışması. |
 | 409 | `TRANSACTION_IN_PROGRESS` | Aynı anahtarla gelen ilk istek hâlâ işleniyor. |
 | 409 | `CONCURRENT_MODIFICATION` | Kayıt aynı anda başka bir istekle değişti. |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Gövde desteklenen bir biçimde değil; `Content-Type: application/json` gönderin. |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Anahtar daha önce farklı bir istekle kullanılmış. |
 | 422 | `SAME_ACCOUNT` | Kaynak ve hedef hesap aynı. İşlem kaydı oluşmaz. |
 | 422 | `INSUFFICIENT_FUNDS`, `ACCOUNT_INACTIVE`, `CURRENCY_MISMATCH`, `AMOUNT_LIMIT_EXCEEDED` | İş kuralı reddetti. İşlem FAILED olarak kaydedildi, gövdede `transaction` var. |

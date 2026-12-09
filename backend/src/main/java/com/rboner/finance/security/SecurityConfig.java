@@ -4,12 +4,16 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.error.ProblemFactory;
 import com.rboner.finance.config.AppProperties;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.boot.actuate.info.InfoEndpoint;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -24,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -51,9 +56,10 @@ class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers(EndpointRequest.to(HealthEndpoint.class, InfoEndpoint.class)).permitAll()
                         .requestMatchers(managementPort(environment)).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole(UserRole.ADMIN.name())
                         .anyRequest().authenticated())
@@ -79,7 +85,10 @@ class SecurityConfig {
 
     @Bean
     JwtDecoder jwtDecoder(AppProperties properties) {
-        return NimbusJwtDecoder.withSecretKey(signingKey(properties)).macAlgorithm(MacAlgorithm.HS256).build();
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(signingKey(properties))
+                .macAlgorithm(MacAlgorithm.HS256).build();
+        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(JwtTokenService.ISSUER));
+        return decoder;
     }
 
     @Bean
@@ -97,7 +106,7 @@ class SecurityConfig {
     /**
      * Health and metrics scrapers carry no token, so requests reaching the separate management port, which is only
      * published inside the deployment network, need none. If that port is unset or equals the API port, nothing
-     * matches: health and info stay open through the path rule above, and metrics need a token.
+     * matches: health and info stay open through the endpoint rule above, and metrics need a token.
      */
     private static RequestMatcher managementPort(Environment environment) {
         int management = environment.getProperty("management.server.port", Integer.class, -1);

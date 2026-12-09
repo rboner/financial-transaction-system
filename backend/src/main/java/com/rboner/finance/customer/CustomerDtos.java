@@ -20,7 +20,8 @@ public final class CustomerDtos {
             @NotBlank @Email @Size(max = 255) String email,
             @Pattern(regexp = PHONE_PATTERN, message = "{finance.validation.phone}") String phone,
             @NotBlank @Pattern(regexp = USERNAME_PATTERN, message = "{finance.validation.username}") String username,
-            @NotBlank @Size(min = 8, max = 100, message = "{finance.validation.lengthBetween}") String password) {
+            @NotBlank @Size(min = 8, max = 100, message = "{finance.validation.lengthBetween}") @MaxUtf8Bytes(72)
+            String password) {
 
         /** Keeps the password and personal data out of anything that logs the request. */
         @Override
