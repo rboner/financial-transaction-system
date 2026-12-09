@@ -91,7 +91,8 @@ class UserJourneyIntegrationTest extends IntegrationTest {
 
     private static String json(MvcTestResult result, String path) {
         try {
-            return String.valueOf((Object) JsonPath.read(result.getResponse().getContentAsString(), path));
+            Object value = JsonPath.read(result.getResponse().getContentAsString(), path);
+            return String.valueOf(value);
         } catch (UnsupportedEncodingException e) {
             throw new IllegalStateException(e);
         }
