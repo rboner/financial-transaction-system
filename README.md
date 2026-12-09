@@ -168,6 +168,7 @@ frontend/             React interface (src/theme: color scales, tokens, light an
 docs/                 architecture document, API guide (English and Turkish), OpenAPI output
 scripts/              demo data script
 .claude/skills/       Claude Code review and test skills (review-code, adversarial-code-review, test-review, tz-review, verify-change, test-as)
+.github/workflows/    Claude Code review of every pull request, following .claude/skills/review-code (needs a CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY repository secret)
 ```
 
 ---
@@ -342,4 +343,5 @@ frontend/             React arayüzü (src/theme: renk skalaları, token'lar, a�
 docs/                 mimari doküman, API rehberi (İngilizce ve Türkçe), OpenAPI çıktısı
 scripts/              örnek veri betiği
 .claude/skills/       Claude Code inceleme ve test skill'leri (review-code, adversarial-code-review, test-review, tz-review, verify-change, test-as)
+.github/workflows/    Her pull request'i .claude/skills/review-code kurallarıyla inceleyen Claude Code reviewer (CLAUDE_CODE_OAUTH_TOKEN veya ANTHROPIC_API_KEY repo secret'ı gerekir)
 ```
