@@ -121,7 +121,7 @@ Integration tests start a real PostgreSQL container with Testcontainers, so Dock
 | `ModuleBoundaryTest` | Dependencies between modules being acyclic and one-way |
 | Unit tests | Request fingerprint, filter validation, paging bounds, posting rule boundaries (an amount equal to the limit, an amount equal to the balance), Istanbul day boundaries, name masking, customer profile, passwords never reaching the logs |
 
-Interface tests run with Vitest. They verify that amounts are read in each language's format ("1.250,50" in Turkish and Spanish, "1,250.50" in English), that the English and Spanish translation files have the same keys as the Turkish source, the plural forms each language needs and the same variables, after which errors resending with the same idempotency key is offered, that a timestamp is dated by the Istanbul day (`formatInstantDate`), and that every colored text and badge pair in the theme passes WCAG AA contrast (4.5:1) in light and dark mode:
+Interface tests run with Vitest. They verify that amounts are read in each language's format ("1.250,50" in Turkish and Spanish, "1,250.50" in English), that the English and Spanish translation files have the same keys as the Turkish source, the plural forms each language needs and the same variables, after which errors resending with the same idempotency key is offered, that a timestamp is dated by the Istanbul day (`formatInstantDate`), that a minimum amount above the maximum marks the amount filters invalid, that the stored audit log details are shown in the selected language with unknown formats left as stored, and that every colored text and badge pair in the theme passes WCAG AA contrast (4.5:1) in light and dark mode:
 
 ```bash
 cd frontend && npm test
@@ -294,7 +294,7 @@ Entegrasyon testleri Testcontainers ile gerçek bir PostgreSQL konteyneri başla
 | `ModuleBoundaryTest` | Modüller arası bağımlılıkların döngüsüz ve tek yönlü olması |
 | Birim testleri | Tutar parmak izi, filtre doğrulaması, sayfalama sınırları, işlem kurallarının sınır değerleri (limite eşit tutar, bakiyeye eşit tutar), İstanbul gün sınırı, isim maskeleme, müşteri profili, şifrenin loglara düşmemesi |
 
-Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu, hangi hatalardan sonra aynı idempotency anahtarıyla yeniden göndermenin önerildiğini, bir zaman damgasının İstanbul gününe göre tarihlendiğini (`formatInstantDate`) ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
+Arayüz testleri Vitest ile çalışır. Tutarların her dilin biçimiyle (Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50") doğru okunduğunu, İngilizce ve İspanyolca çeviri dosyalarının Türkçe kaynakla aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu, hangi hatalardan sonra aynı idempotency anahtarıyla yeniden göndermenin önerildiğini, bir zaman damgasının İstanbul gününe göre tarihlendiğini (`formatInstantDate`), en az tutarın en çok tutardan büyük olmasının tutar filtrelerini geçersiz işaretlediğini, denetim kaydındaki saklanan ayrıntıların seçilen dilde gösterildiğini, tanınmayan biçimlerin saklandığı gibi kaldığını ve temadaki her renkli metin ile rozet çiftinin açık ve koyu modda WCAG AA kontrastını (4,5:1) geçtiğini doğrular:
 
 ```bash
 cd frontend && npm test

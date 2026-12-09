@@ -108,7 +108,7 @@ Consistency is not left to a single place. It is protected layer by layer:
 - The content of the request (type, accounts, amount, description) is turned into a SHA-256 fingerprint and stored. If the same key arrives with a different request, 422 `IDEMPOTENCY_KEY_REUSED` is returned. `10` and `10.00` produce the same fingerprint.
 - Concurrent requests with the same key are separated by the unique constraint. One of them writes the record, and the others either get the stored result or, if the transaction is still in progress, get 409 `TRANSACTION_IN_PROGRESS`.
 - A repeated successful request returns the first result with 200 and the `Idempotent-Replayed: true` header. A repeated failed request returns the same error and the same transaction number.
-- The UI generates a new key every time a form is opened and uses the same key until the form is closed. If the connection drops, it is safe for the user to click "Try again".
+- The UI generates a new key every time a form is opened and keeps it until the server records a FAILED result. If the connection drops, it is safe for the user to click "Try again". After a recorded failure the user can change the details and send again from the same form, which uses a new key.
 
 ## 7. What was taken from the book and what was not
 
@@ -196,7 +196,7 @@ The UI is written with React and Material UI. Colors are not used as hard-coded 
 - **Readability.** Whether a label on a fill color is white or black, and which shade colored text uses, is computed from WCAG AA (4.5:1) contrast, not picked by hand.
 - **Meaning.** Money leaving an account is shown with `error.text`, and money coming in with `success.text`. Badges use `palette.tag` pairs. This way the colors take the right shade in dark mode on their own.
 - **Appearance.** The light, dark or system preference is kept with Zustand and stored in the browser.
-- **Money movement form.** An idempotency key is generated every time the form is opened, and if the connection drops, the request is resent with the same key. The amount is typed in the selected language's format.
+- **Money movement form.** An idempotency key is generated every time the form is opened, and if the connection drops, the request is resent with the same key. After a recorded FAILED result the next send uses a new key. The amount is typed in the selected language's format.
 - **Language support.** The UI works in Turkish, English and Spanish (i18next). On first open, the browser's language is selected, and for an unsupported language it opens in Turkish. The choice is stored in the browser. The texts are in JSON files split by screen group (`src/i18n/locales`). The Turkish files are the source: keys are typed from them, and a missing key breaks the build. A test also checks that English and Spanish have the same keys, the plural forms each language requires, and the same variables.
 - **Formats.** Money, numbers and dates are shown in the selected language's format. The time zone is Istanbul in every language, because the day boundary in the reports is the organization's day boundary. Amount input uses the language's separators: "1.250,50" in Turkish and Spanish, "1,250.50" in English. The texts for error codes live in the UI. Field validation messages from the server, however, are translated on the server according to the request's `Accept-Language` header.
 
@@ -347,7 +347,7 @@ Tutarlılık tek bir yere bırakılmadı, katman katman korunur:
 - İsteğin içeriği (tür, hesaplar, tutar, açıklama) SHA-256 ile parmak izine dönüştürülür ve saklanır. Aynı anahtar farklı bir istekle gelirse 422 `IDEMPOTENCY_KEY_REUSED` döner. `10` ile `10.00` aynı parmak izini verir.
 - Aynı anahtarla aynı anda gelen istekleri benzersizlik kısıtı ayırır. Biri kaydı yazar, diğerleri ya kayıtlı sonucu alır ya da işlem sürüyorsa 409 `TRANSACTION_IN_PROGRESS` alır.
 - Tekrarlanan başarılı istek 200 ve `Idempotent-Replayed: true` başlığıyla ilk sonucu döner. Tekrarlanan başarısız istek aynı hatayı ve aynı işlem numarasını döner.
-- Arayüz her form açılışında yeni bir anahtar üretir ve formu kapatana kadar aynı anahtarı kullanır. Bağlantı koparsa kullanıcının "Tekrar gönder" demesi güvenlidir.
+- Arayüz her form açılışında yeni bir anahtar üretir ve sunucu FAILED bir sonuç kaydedene kadar aynı anahtarı kullanır. Bağlantı koparsa kullanıcının "Tekrar gönder" demesi güvenlidir. Kaydedilmiş bir başarısızlıktan sonra kullanıcı bilgileri değiştirip aynı formdan yeniden gönderebilir, bu gönderim yeni bir anahtar kullanır.
 
 ## 7. Kitaptan alınanlar ve alınmayanlar
 
@@ -435,7 +435,7 @@ Arayüz React ve Material UI ile yazıldı. Renkler bileşenlerde sabit değer o
 - **Okunabilirlik.** Dolgu rengi üzerine yazılan etiketin beyaz mı siyah mı olacağı ve renkli metnin hangi tonda olacağı WCAG AA (4,5:1) kontrastına göre hesaplanır, elle seçilmez.
 - **Anlam.** Hesaptan çıkan para `error.text`, giren para `success.text` ile gösterilir. Rozetler `palette.tag` çiftlerini kullanır. Böylece koyu modda renkler kendiliğinden doğru ton alır.
 - **Görünüm.** Açık, koyu veya sistem tercihi Zustand ile tutulur ve tarayıcıda saklanır.
-- **Para hareketi formu.** Her form açılışında bir idempotency anahtarı üretilir, bağlantı koparsa aynı anahtarla yeniden gönderilir. Tutar, seçilen dilin biçimiyle yazılır.
+- **Para hareketi formu.** Her form açılışında bir idempotency anahtarı üretilir, bağlantı koparsa aynı anahtarla yeniden gönderilir. Kaydedilmiş FAILED bir sonuçtan sonraki gönderim yeni bir anahtar kullanır. Tutar, seçilen dilin biçimiyle yazılır.
 - **Dil desteği.** Arayüz Türkçe, İngilizce ve İspanyolca çalışır (i18next). İlk açılışta tarayıcının dili seçilir, desteklenmeyen bir dilde Türkçe açılır. Seçim tarayıcıda saklanır. Metinler ekran gruplarına ayrılmış JSON dosyalarındadır (`src/i18n/locales`). Türkçe dosyalar kaynaktır: anahtarlar onlardan tiplenir, olmayan bir anahtar derlemeyi bozar. Bir test de İngilizce ve İspanyolcanın aynı anahtarlara, dilin gerektirdiği çoğul biçimlerine ve aynı değişkenlere sahip olduğunu denetler.
 - **Biçimler.** Para, sayı ve tarih seçilen dilin biçimiyle gösterilir. Saat dilimi her dilde İstanbul'dur, çünkü raporlardaki gün sınırı kurumun gün sınırıdır. Tutar girişi dilin ayraçlarını kullanır: Türkçe ve İspanyolcada "1.250,50", İngilizcede "1,250.50". Hata kodlarının metni arayüzdedir. Sunucudan gelen alan doğrulama mesajları ise istekteki `Accept-Language` başlığına göre sunucuda çevrilir.
 

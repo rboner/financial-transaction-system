@@ -2,6 +2,7 @@ import { Box, MenuItem, TextField } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import type { HistoryFilters } from '../api/endpoints'
 import { parseAmount } from '../lib/amount'
+import { amountRangeInverted } from '../lib/transactionFilters'
 import { DateFilter } from './DateFilter'
 
 const SHOW_EMPTY_OPTION = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
@@ -21,6 +22,7 @@ interface TransactionFiltersProps {
 export function TransactionFilters({ filters, onChange }: TransactionFiltersProps) {
   const { t } = useTranslation(['transactions', 'common'])
   const set = <K extends keyof HistoryFilters>(key: K, value: HistoryFilters[K]) => onChange({ ...filters, [key]: value, page: 0 })
+  const amountRangeInvalid = amountRangeInverted(filters)
 
   return (
     <Box
@@ -67,7 +69,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
         label={t('filters.minAmount')}
         value={filters.minAmount}
         onChange={(e) => set('minAmount', e.target.value)}
-        error={Boolean(filters.minAmount) && !parseAmount(filters.minAmount!)}
+        error={(Boolean(filters.minAmount) && !parseAmount(filters.minAmount!)) || amountRangeInvalid}
         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
       />
       <TextField
@@ -75,7 +77,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
         label={t('filters.maxAmount')}
         value={filters.maxAmount}
         onChange={(e) => set('maxAmount', e.target.value)}
-        error={Boolean(filters.maxAmount) && !parseAmount(filters.maxAmount!)}
+        error={(Boolean(filters.maxAmount) && !parseAmount(filters.maxAmount!)) || amountRangeInvalid}
         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
       />
       <TextField
@@ -83,6 +85,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
         size="small"
         label={t('filters.sortBy')}
         value={`${filters.sort}:${filters.direction}`}
+        sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}
         onChange={(e) => {
           const [sort, direction] = e.target.value.split(':') as [HistoryFilters['sort'], HistoryFilters['direction']]
           onChange({ ...filters, sort, direction, page: 0 })

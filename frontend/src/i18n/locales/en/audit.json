@@ -19,6 +19,10 @@
     "ACCOUNT_OPENED": "Account opened",
     "ACCOUNT_STATUS_CHANGED": "Account status changed"
   },
+  "details": {
+    "ACCOUNT_OPENED": "Customer {{customer}}, {{currency}}",
+    "ACCOUNT_STATUS_CHANGED": "{{from}} → {{to}}"
+  },
   "subjectType": {
     "CUSTOMER": "Customer",
     "ACCOUNT": "Account"

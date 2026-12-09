@@ -160,7 +160,7 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>{t('create.title')}</DialogTitle>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <DialogContent sx={{ pt: 0 }}>
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
@@ -173,7 +173,10 @@ function CreateCustomerDialog({ onClose }: { onClose: () => void }) {
                   value={form[field.key] ?? ''}
                   error={Boolean(errors[field.key])}
                   helperText={errors[field.key] ?? (field.hint && t(`create.hints.${field.hint}`))}
-                  onChange={(event) => setForm({ ...form, [field.key]: event.target.value })}
+                  onChange={(event) => {
+                    mutation.reset()
+                    setForm({ ...form, [field.key]: event.target.value })
+                  }}
                   sx={{ gridColumn: field.half ? 'auto' : '1 / -1' }}
                 />
               ))}

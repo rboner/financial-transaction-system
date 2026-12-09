@@ -15,6 +15,12 @@ export function toQuery(filters: HistoryFilters): HistoryFilters {
   }
 }
 
+export function amountRangeInverted(filters: HistoryFilters): boolean {
+  const min = filters.minAmount ? parseAmount(filters.minAmount) : null
+  const max = filters.maxAmount ? parseAmount(filters.maxAmount) : null
+  return min !== null && max !== null && Number(min) > Number(max)
+}
+
 export function isFiltered(filters: HistoryFilters): boolean {
   const { page: _page, size: _size, ...rest } = filters
   const { page: _p, size: _s, ...initial } = INITIAL_FILTERS

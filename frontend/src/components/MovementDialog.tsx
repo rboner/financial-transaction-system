@@ -31,13 +31,14 @@ interface MovementDialogProps {
 }
 
 /**
- * Mount a fresh instance per attempt. The Idempotency-Key is fixed for the lifetime of the form, so sending
- * again after a timeout retries the same request and the server moves the money at most once.
+ * The Idempotency-Key stays the same until the server records a FAILED result, so sending again after a timeout
+ * retries the same request and the server moves the money at most once. After a recorded failure the next send
+ * is a new transaction with a new key.
  */
 export function MovementDialog({ mode, account, onClose }: MovementDialogProps) {
   const { t } = useTranslation(['accounts', 'common'])
   const queryClient = useQueryClient()
-  const idempotencyKey = useRef(crypto.randomUUID()).current
+  const idempotencyKey = useRef(crypto.randomUUID())
   const [amountText, setAmountText] = useState('')
   const [description, setDescription] = useState('')
   const [targetNumber, setTargetNumber] = useState('')
@@ -55,9 +56,9 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
   const mutation = useMutation({
     mutationFn: () => {
       const note = description.trim() || undefined
-      if (mode === 'deposit') return api.deposit(idempotencyKey, { accountId: account.id, amount: amount!, description: note })
-      if (mode === 'withdraw') return api.withdraw(idempotencyKey, { accountId: account.id, amount: amount!, description: note })
-      return api.transfer(idempotencyKey, { fromAccountId: account.id, toAccountNumber: targetNumber, amount: amount!, description: note })
+      if (mode === 'deposit') return api.deposit(idempotencyKey.current, { accountId: account.id, amount: amount!, description: note })
+      if (mode === 'withdraw') return api.withdraw(idempotencyKey.current, { accountId: account.id, amount: amount!, description: note })
+      return api.transfer(idempotencyKey.current, { fromAccountId: account.id, toAccountNumber: targetNumber, amount: amount!, description: note })
     },
     onSuccess: setResult,
     onSettled: () => {
@@ -77,6 +78,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
     event.preventDefault()
     setTouched(true)
     if (!amount || (mode === 'transfer' && !ACCOUNT_NUMBER.test(targetNumber))) return
+    if (recordedFailure) idempotencyKey.current = crypto.randomUUID()
     mutation.mutate()
   }
 
@@ -174,7 +176,7 @@ export function MovementDialog({ mode, account, onClose }: MovementDialogProps) 
             <Button color="inherit" onClick={onClose}>
               {t('common:actions.cancel')}
             </Button>
-            <Button type="submit" variant="contained" loading={mutation.isPending} disabled={Boolean(recordedFailure)}>
+            <Button type="submit" variant="contained" loading={mutation.isPending}>
               {outcomeUnknown ? t('movement.resend') : t(`movement.submit.${mode}`)}
             </Button>
           </DialogActions>

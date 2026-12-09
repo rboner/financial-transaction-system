@@ -19,6 +19,10 @@
     "ACCOUNT_OPENED": "Cuenta abierta",
     "ACCOUNT_STATUS_CHANGED": "Estado de la cuenta modificado"
   },
+  "details": {
+    "ACCOUNT_OPENED": "Cliente {{customer}}, {{currency}}",
+    "ACCOUNT_STATUS_CHANGED": "{{from}} → {{to}}"
+  },
   "subjectType": {
     "CUSTOMER": "Cliente",
     "ACCOUNT": "Cuenta"

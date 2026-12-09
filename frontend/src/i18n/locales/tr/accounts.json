@@ -80,7 +80,7 @@
       "example": "Örnek: {{example}}"
     },
     "descriptionLabel": "Açıklama (isteğe bağlı)",
-    "recordedFailure": "İşlem <strong>{{referenceNo}}</strong> numarasıyla başarısız olarak kaydedildi.",
+    "recordedFailure": "İşlem <strong>{{referenceNo}}</strong> numarasıyla başarısız olarak kaydedildi. Gerekirse bilgileri değiştirip yeni bir işlem olarak gönderebilirsiniz.",
     "retrySafe": "Aynı işlemi güvenle yeniden gönderebilirsiniz, para yalnızca bir kez hareket eder."
   },
   "statement": {

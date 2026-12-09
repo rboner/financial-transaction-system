@@ -7,6 +7,7 @@ import { LEDGER_TABLE_SX } from '../../components/ledgerTableStyles'
 import { EmptyState, ErrorNotice } from '../../components/Notice'
 import { PageHeader } from '../../components/PageHeader'
 import { Pagination } from '../../components/Pagination'
+import { auditDetailsLabel } from '../../lib/auditDetails'
 import { formatDateTime } from '../../lib/format'
 
 export function AuditLogPage() {
@@ -71,7 +72,7 @@ export function AuditLogPage() {
                       {entry.subjectId}
                     </TableCell>
                     <TableCell>
-                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>{entry.details ?? ''}</Typography>
+                      <Typography variant="body2" sx={{ color: 'text.secondary' }}>{auditDetailsLabel(entry.action, entry.details)}</Typography>
                     </TableCell>
                     <TableCell>{entry.actorUsername}</TableCell>
                   </TableRow>

@@ -80,7 +80,7 @@
       "example": "Example: {{example}}"
     },
     "descriptionLabel": "Description (optional)",
-    "recordedFailure": "The transaction was recorded as failed under reference no. <strong>{{referenceNo}}</strong>.",
+    "recordedFailure": "The transaction was recorded as failed under reference no. <strong>{{referenceNo}}</strong>. You can change the details if needed and send it again as a new transaction.",
     "retrySafe": "You can safely try again. The money moves only once."
   },
   "statement": {

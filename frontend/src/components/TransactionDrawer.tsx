@@ -24,8 +24,8 @@ export function TransactionDrawer({ transactionId, onClose }: TransactionDrawerP
   const tx = detail.data?.transaction
 
   return (
-    <Drawer anchor="right" open={transactionId !== null} onClose={onClose}>
-      <Box sx={{ width: { xs: '100vw', sm: 480 }, p: 3 }} role="dialog" aria-label={t('drawer.title')}>
+    <Drawer anchor="right" open={transactionId !== null} onClose={onClose} slotProps={{ paper: { 'aria-label': t('drawer.title') } }}>
+      <Box sx={{ width: { xs: '100vw', sm: 480 }, p: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="h6" component="h2">
             {t('drawer.title')}

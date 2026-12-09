@@ -19,6 +19,10 @@
     "ACCOUNT_OPENED": "Hesap açıldı",
     "ACCOUNT_STATUS_CHANGED": "Hesap durumu değişti"
   },
+  "details": {
+    "ACCOUNT_OPENED": "Müşteri {{customer}}, {{currency}}",
+    "ACCOUNT_STATUS_CHANGED": "{{from}} → {{to}}"
+  },
   "subjectType": {
     "CUSTOMER": "Müşteri",
     "ACCOUNT": "Hesap"

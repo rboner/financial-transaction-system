@@ -27,8 +27,8 @@
   },
   "filters": {
     "type": "Tipo de transacción",
-    "minAmount": "Importe mínimo",
-    "maxAmount": "Importe máximo",
+    "minAmount": "Importe mín.",
+    "maxAmount": "Importe máx.",
     "sortBy": "Ordenar por",
     "sort": {
       "newestFirst": "Más recientes primero",

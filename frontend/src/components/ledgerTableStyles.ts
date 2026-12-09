@@ -10,7 +10,7 @@ export const LEDGER_TABLE_SX = {
     borderBottom: 2,
     borderBottomColor: 'dividerStrong',
   },
-  '& tbody tr.failed td': { color: 'text.disabled' },
+  '& tbody tr.failed td': { color: 'text.secondary' },
   '& tbody tr.failed td.amount': { textDecoration: 'line-through' },
 } satisfies SxProps<Theme>
 

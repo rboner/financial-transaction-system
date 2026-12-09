@@ -133,7 +133,7 @@ export function ReportsPage() {
           <Card>
             <CardHeader
               title={t('totals.title')}
-              subheader={t('totals.dateRange', { from: formatDate(from), to: formatDate(to) })}
+              subheader={t('totals.dateRange', { from: formatDate(summary.data.from), to: formatDate(summary.data.to) })}
               slotProps={{ title: { variant: 'subtitle1' }, subheader: { variant: 'body2' } }}
               sx={{ borderBottom: 1, borderColor: 'divider' }}
             />

@@ -51,7 +51,7 @@ export function CustomerProfileForm({ customer }: { customer: Customer }) {
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <Stack spacing={2.5}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
           {FIELDS.map((field) => (

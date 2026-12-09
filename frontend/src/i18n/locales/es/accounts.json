@@ -80,7 +80,7 @@
       "example": "Ejemplo: {{example}}"
     },
     "descriptionLabel": "Concepto (opcional)",
-    "recordedFailure": "La transacción se ha registrado como fallida con el n.º de referencia <strong>{{referenceNo}}</strong>.",
+    "recordedFailure": "La transacción se ha registrado como fallida con el n.º de referencia <strong>{{referenceNo}}</strong>. Si es necesario, puede modificar los datos y volver a enviarla como una transacción nueva.",
     "retrySafe": "Puede volver a enviar la misma transacción sin riesgo: el dinero solo se moverá una vez."
   },
   "statement": {
