@@ -17,6 +17,7 @@ const messages: Record<string, string> = {
   LOCK_TIMEOUT: 'Hesap şu an başka bir işlemle meşgul. Yeniden deneyin.',
   CONCURRENT_MODIFICATION: 'Kayıt başka biri tarafından değiştirildi. Sayfayı yenileyin.',
   VALIDATION_FAILED: 'Bazı alanlar geçersiz.',
+  TOO_MANY_REQUESTS: 'Çok fazla deneme yapıldı. Bir dakika bekleyip tekrar deneyin.',
 }
 
 export function describeError(error: unknown): string {
