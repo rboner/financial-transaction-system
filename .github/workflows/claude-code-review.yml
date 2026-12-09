@@ -57,7 +57,6 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           use_sticky_comment: "true"
-          show_full_output: "true"
           prompt: |
             Review this pull request. Your review contract is `.claude/skills/review-code/SKILL.md`: read that file
             first and follow it. Do the review yourself in this session; do not invoke a skill or hand it to a subagent.
