@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.entry;
 import com.jayway.jsonpath.JsonPath;
 import com.rboner.finance.account.AccountDtos.AccountResponse;
 import com.rboner.finance.common.money.CurrencyCode;
+import com.rboner.finance.common.web.RequestIdFilter;
 import com.rboner.finance.support.IntegrationTest;
 import com.rboner.finance.support.TestData;
 import com.rboner.finance.support.TestData.CustomerWithLogin;
@@ -20,11 +21,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -98,6 +104,45 @@ class ApiIntegrationTest extends IntegrationTest {
 
         assertThat(result).hasStatus(401).hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson().extractingPath("$.code").isEqualTo("UNAUTHORIZED");
+    }
+
+    @Test
+    void aSafeRequestIdIsEchoedInTheHeaderAndTheProblemBody() {
+        MvcTestResult result = mvc.get().uri("/api/v1/customers/me")
+                .header(RequestIdFilter.HEADER, "req-12345678").exchange();
+
+        assertThat(result).hasHeader(RequestIdFilter.HEADER, "req-12345678")
+                .bodyJson().extractingPath("$.requestId").isEqualTo("req-12345678");
+    }
+
+    @ParameterizedTest
+    @MethodSource("unsafeRequestIds")
+    void anUnsafeRequestIdIsReplacedByAGeneratedOne(String unsafe) {
+        MvcTestResult result = mvc.get().uri("/api/v1/customers/me").header(RequestIdFilter.HEADER, unsafe).exchange();
+
+        String requestId = result.getResponse().getHeader(RequestIdFilter.HEADER);
+        assertThat(requestId).isNotEqualTo(unsafe);
+        assertThat(UUID.fromString(requestId)).hasToString(requestId);
+        assertThat(result).bodyJson().extractingPath("$.requestId").isEqualTo(requestId);
+    }
+
+    static Stream<String> unsafeRequestIds() {
+        return Stream.of("abc\r\nFAKE LOG LINE", "a".repeat(65), "short");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void aFailedLoginIsLoggedWithTheRequestId(CapturedOutput output) {
+        CustomerWithLogin customer = data.customer();
+
+        mvc.post().uri("/api/v1/auth/login")
+                .header(RequestIdFilter.HEADER, "login-req-1234")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": \"%s\", \"password\": \"wrong-password\"}".formatted(customer.username()))
+                .exchange();
+
+        assertThat(output.getOut().lines().filter(line -> line.contains("Failed login for username")))
+                .anySatisfy(line -> assertThat(line).contains(customer.username(), "[login-req-1234]"));
     }
 
     @Test

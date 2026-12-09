@@ -50,6 +50,10 @@ management:
       group:
         readiness:
           include: readinessState,db
+  metrics:
+    distribution:
+      slo:
+        finance.transactions.posting: 50ms,100ms,250ms,500ms,1s,3s
 
 springdoc:
   swagger-ui:

@@ -178,7 +178,7 @@ Migrations are ordered with Flyway: schema, history protection triggers, cash ac
 - The hot cash account is not locked (see section 4).
 - Reports aggregate in the database and are bounded by an indexed date range.
 - Every connection has a 30-second query timeout, so a runaway query cannot exhaust the connection pool. PostgreSQL terminates a transaction that waits 10 seconds without running a query. So an instance that freezes or loses its network connection cannot keep an account locked.
-- Completed money movements are counted by type, status and error code, and the posting duration is measured. Metrics and health signals are published in Prometheus format on a separate management port (8081). The readiness signal also covers the database, and Compose does not start the UI before the backend is ready.
+- Completed money movements are counted by type, status and error code, and the posting duration is measured, with histogram buckets up to the 3 second lock timeout. Metrics and health signals are published in Prometheus format on a separate management port (8081). The readiness signal also covers the database, and Compose does not start the UI before the backend is ready.
 
 **Next bottlenecks and their solutions.**
 
@@ -419,7 +419,7 @@ Migration'lar Flyway ile sıralıdır: şema, geçmiş koruma tetikleyicileri, k
 - Sıcak kasa hesabı kilitlenmez (bkz. 4. bölüm).
 - Raporlar toplamayı veritabanında yapar ve indeksli tarih aralığıyla sınırlıdır.
 - Her bağlantıda 30 saniyelik bir sorgu zaman aşımı vardır, kaçak bir sorgu bağlantı havuzunu tüketemez. Sorgu çalıştırmadan 10 saniye bekleyen bir transaction'ı PostgreSQL sonlandırır. Böylece donan veya ağdan kopan bir örnek, bir hesabı kilitli tutamaz.
-- Biten para hareketleri tür, durum ve hata koduna göre sayılır, kayıt süresi ölçülür. Metrikler ve sağlık sinyalleri ayrı bir yönetim portunda (8081) Prometheus biçiminde yayınlanır. Hazırlık sinyali veritabanını da kapsar ve Compose arayüzü backend hazır olmadan başlatmaz.
+- Biten para hareketleri tür, durum ve hata koduna göre sayılır, kayıt süresi 3 saniyelik kilit zaman aşımına kadar histogram dilimleriyle ölçülür. Metrikler ve sağlık sinyalleri ayrı bir yönetim portunda (8081) Prometheus biçiminde yayınlanır. Hazırlık sinyali veritabanını da kapsar ve Compose arayüzü backend hazır olmadan başlatmaz.
 
 **Sıradaki darboğazlar ve çözümleri.**
 

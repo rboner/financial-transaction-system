@@ -47,6 +47,7 @@ Once the services are ready:
 | http://localhost:8080/swagger-ui.html | API docs (Swagger UI) |
 | http://127.0.0.1:8081/actuator/health | Health check (the readiness probe includes the database) |
 | http://127.0.0.1:8081/actuator/prometheus | Application metrics (Prometheus format) |
+| http://127.0.0.1:8081/actuator/info | Name and version of the running build |
 
 The management port (8081) is open only on the machine's own interface and inside the Docker network. It is kept apart from the API because metric scrapers carry no credentials. The interface does not start until the backend reports ready. Backend logs are JSON (ECS) and every line carries the request id.
 
@@ -76,6 +77,12 @@ docker compose up -d postgres
 
 ```bash
 cd backend && ./mvnw spring-boot:run
+```
+
+If Docker is running, one command can do both steps. It starts PostgreSQL 17 in a throwaway Testcontainers container, the same setup the integration tests use, and connects to it automatically. The data is gone when the application stops, while the Compose database keeps its volume:
+
+```bash
+cd backend && ./mvnw spring-boot:test-run
 ```
 
 The interface needs Node 22. Vite forwards `/api` requests to `http://localhost:8080`:
@@ -223,6 +230,7 @@ Servisler hazır olunca:
 | http://localhost:8080/swagger-ui.html | API dokümanı (Swagger UI) |
 | http://127.0.0.1:8081/actuator/health | Sağlık kontrolü (hazırlık sinyali veritabanını da kapsar) |
 | http://127.0.0.1:8081/actuator/prometheus | Uygulama metrikleri (Prometheus biçimi) |
+| http://127.0.0.1:8081/actuator/info | Çalışan derlemenin adı ve sürümü |
 
 Yönetim portu (8081) yalnızca makinenin kendi arayüzüne ve Docker ağına açıktır. API'den ayrı tutulur, çünkü metrik kazıyıcılar kimlik taşımaz. Arayüz, backend hazır olduğunu bildirmeden başlamaz. Backend logları JSON (ECS) biçimindedir ve her satırda istek kimliği bulunur.
 
@@ -252,6 +260,12 @@ docker compose up -d postgres
 
 ```bash
 cd backend && ./mvnw spring-boot:run
+```
+
+Docker çalışıyorsa iki adım tek komutla yapılabilir. Komut, PostgreSQL 17'yi entegrasyon testlerindeki düzenle geçici bir Testcontainers konteynerinde başlatır ve uygulamayı ona otomatik bağlar. Uygulama durunca veriler silinir; Compose veritabanı ise verilerini volume'da saklar:
+
+```bash
+cd backend && ./mvnw spring-boot:test-run
 ```
 
 Arayüz Node 22 ister. Vite, `/api` isteklerini `http://localhost:8080` adresine yönlendirir:

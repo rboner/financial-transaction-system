@@ -38,7 +38,9 @@ class MovementMetricsIntegrationTest extends IntegrationTest {
 
         assertThat(count("DEPOSIT", "SUCCESS", "none")).isEqualTo(depositsBefore + 1);
         assertThat(count("WITHDRAWAL", "FAILED", "INSUFFICIENT_FUNDS")).isEqualTo(rejectionsBefore + 1);
-        assertThat(registry.get(MovementMetrics.POSTING_TIME).tag("type", "DEPOSIT").timer().count()).isPositive();
+        var postingTime = registry.get(MovementMetrics.POSTING_TIME).tag("type", "DEPOSIT").timer();
+        assertThat(postingTime.count()).isPositive();
+        assertThat(postingTime.takeSnapshot().histogramCounts()).isNotEmpty();
     }
 
     @Test
