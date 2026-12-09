@@ -67,7 +67,7 @@ class ReconciliationService {
 
     private List<BalanceMismatch> balanceMismatches() {
         return jdbc.sql("""
-                        select a.id, a.account_number, a.balance, coalesce(sum(e.amount), 0) as ledger_balance
+                        select a.id, a.account_number, a.balance, coalesce(sum(e.amount), 0.00) as ledger_balance
                         from accounts a
                         left join ledger_entries e on e.account_id = a.id
                         where a.type = 'CUSTOMER'
@@ -83,7 +83,7 @@ class ReconciliationService {
     private List<UnbalancedTransaction> unbalancedTransactions() {
         return jdbc.sql("""
                         select t.id, t.reference_no, count(e.id) as entry_count,
-                               coalesce(sum(e.amount), 0) as entry_sum
+                               coalesce(sum(e.amount), 0.00) as entry_sum
                         from transactions t
                         left join ledger_entries e on e.transaction_id = t.id
                         where t.status = 'SUCCESS'
@@ -110,9 +110,9 @@ class ReconciliationService {
     private List<CurrencyPosition> currencyPositions() {
         return jdbc.sql("""
                         select a.currency,
-                               coalesce(sum(e.amount) filter (where a.type = 'CUSTOMER'), 0) as customer_balances,
-                               coalesce(sum(e.amount) filter (where a.type = 'SYSTEM'), 0) as cash_balance,
-                               coalesce(sum(e.amount), 0) as ledger_sum
+                               coalesce(sum(e.amount) filter (where a.type = 'CUSTOMER'), 0.00) as customer_balances,
+                               coalesce(sum(e.amount) filter (where a.type = 'SYSTEM'), 0.00) as cash_balance,
+                               coalesce(sum(e.amount), 0.00) as ledger_sum
                         from accounts a
                         left join ledger_entries e on e.account_id = a.id
                         group by a.currency

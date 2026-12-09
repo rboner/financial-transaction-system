@@ -125,7 +125,7 @@ class ReportIntegrationTest extends IntegrationTest {
                 LocalDate.parse("2019-03-05"), MARCH_31, 0, 50);
 
         assertThat(statement.openingBalance()).isEqualByComparingTo("1000.00");
-        assertThat(statement.totalCredits()).isEqualByComparingTo("0");
+        assertThat(statement.totalCredits()).isEqualTo(new BigDecimal("0.00"));
         assertThat(statement.totalDebits()).isEqualByComparingTo("500.00");
         assertThat(statement.closingBalance()).isEqualByComparingTo("500.00");
         assertThat(statement.openingBalance().add(statement.totalCredits()).subtract(statement.totalDebits()))

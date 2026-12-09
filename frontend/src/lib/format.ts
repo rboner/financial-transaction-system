@@ -1,4 +1,4 @@
-import type { Currency, Money, TransactionStatus, TransactionType } from '../api/types'
+import type { Currency, Money, TransactionType } from '../api/types'
 import { currentLocale, i18n } from '../i18n'
 import type { Resources } from '../i18n/resources'
 
@@ -58,8 +58,10 @@ export const formatDateTime = (iso: string) =>
   dateFormat('dateTime', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     .format(new Date(iso))
 
-export const formatDate = (isoDate: string) =>
-  dateFormat('date', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${isoDate}T12:00:00Z`))
+export const formatInstantDate = (iso: string) =>
+  dateFormat('date', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso))
+
+export const formatDate = (isoDate: string) => formatInstantDate(`${isoDate}T12:00:00Z`)
 
 export function todayIso(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date())
@@ -72,8 +74,6 @@ export function daysAgoIso(days: number): string {
 }
 
 export const typeLabel = (type: TransactionType) => i18n.t(`transactionType.${type}`)
-
-export const statusLabel = (status: TransactionStatus) => i18n.t(`transactionStatus.${status}`)
 
 /** Undefined for a code the UI has no text for, so callers can fall back to the server's reason. */
 export function failureLabel(code: string): string | undefined {

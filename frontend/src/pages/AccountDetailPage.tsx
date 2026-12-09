@@ -15,7 +15,7 @@ import { Icon } from '../components/Icon'
 import { MovementDialog, type MovementMode } from '../components/MovementDialog'
 import { ErrorNotice, LoadingState } from '../components/Notice'
 import { StatementView } from '../components/StatementView'
-import { formatDate, formatMoney } from '../lib/format'
+import { formatInstantDate, formatMoney } from '../lib/format'
 
 type DetailTab = 'history' | 'statement'
 
@@ -100,7 +100,7 @@ export function AccountDetailPage() {
         >
           <span>{t('detail.accountNumber')} <strong>{data.accountNumber}</strong></span>
           <span>{t('common:fields.currency')} <strong>{data.currency}</strong></span>
-          <span>{t('detail.openedOn')} <strong>{formatDate(data.createdAt.slice(0, 10))}</strong></span>
+          <span>{t('detail.openedOn')} <strong>{formatInstantDate(data.createdAt)}</strong></span>
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
             {t('common:fields.status')} <AccountStatusBadge status={data.status} />
           </Box>

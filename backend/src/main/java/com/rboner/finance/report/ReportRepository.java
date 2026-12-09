@@ -32,9 +32,9 @@ class ReportRepository {
 
     private static final String TOTAL_COLUMNS = """
             t.currency,
-            coalesce(sum(t.amount) filter (where t.status = 'SUCCESS' and %1$s), 0) as total_inflow,
-            coalesce(sum(t.amount) filter (where t.status = 'SUCCESS' and %2$s), 0) as total_outflow,
-            coalesce(sum(t.amount) filter (where t.status = 'SUCCESS' and t.type = 'TRANSFER'), 0) as transfer_volume,
+            coalesce(sum(t.amount) filter (where t.status = 'SUCCESS' and %1$s), 0.00) as total_inflow,
+            coalesce(sum(t.amount) filter (where t.status = 'SUCCESS' and %2$s), 0.00) as total_outflow,
+            coalesce(sum(t.amount) filter (where t.status = 'SUCCESS' and t.type = 'TRANSFER'), 0.00) as transfer_volume,
             count(*) as transaction_count,
             count(*) filter (where t.status = 'SUCCESS') as success_count,
             count(*) filter (where t.status = 'FAILED') as failed_count,
@@ -91,8 +91,8 @@ class ReportRepository {
 
     LedgerTotals ledgerTotals(Long accountId, Instant from, Instant to) {
         return jdbc.sql("""
-                        select coalesce(sum(amount) filter (where amount > 0), 0) as credits,
-                               coalesce(-sum(amount) filter (where amount < 0), 0) as debits,
+                        select coalesce(sum(amount) filter (where amount > 0), 0.00) as credits,
+                               coalesce(-sum(amount) filter (where amount < 0), 0.00) as debits,
                                count(*) as entry_count
                         from ledger_entries
                         where account_id = :accountId and created_at >= :from and created_at < :to

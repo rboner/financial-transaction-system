@@ -60,10 +60,6 @@ public class Customer {
         this.phone = profile.phone();
     }
 
-    public String fullName() {
-        return firstName + " " + lastName;
-    }
-
     public Long getId() {
         return id;
     }

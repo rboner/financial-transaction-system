@@ -15,9 +15,9 @@ export const LEDGER_TABLE_SX = {
 } satisfies SxProps<Theme>
 
 export const AMOUNT_CELL_SX = { textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 'medium' } satisfies SxProps<Theme>
-export const DEBIT_CELL_SX = { ...AMOUNT_CELL_SX, color: 'error.text', borderLeft: 1, borderLeftColor: 'divider' } satisfies SxProps<Theme>
+const LEDGER_RULE_SX = { borderLeft: 1, borderLeftColor: 'divider' } satisfies SxProps<Theme>
+export const DEBIT_CELL_SX = { ...AMOUNT_CELL_SX, ...LEDGER_RULE_SX, color: 'error.text' } satisfies SxProps<Theme>
 export const CREDIT_CELL_SX = { ...AMOUNT_CELL_SX, color: 'success.text' } satisfies SxProps<Theme>
-export const LEDGER_RULE_SX = { borderLeft: 1, borderLeftColor: 'divider' } satisfies SxProps<Theme>
 export const BALANCE_CELL_SX = { ...AMOUNT_CELL_SX, ...LEDGER_RULE_SX } satisfies SxProps<Theme>
 export const CARRY_ROW_SX = { '& td': { bgcolor: 'background.highlighted1', fontWeight: 'medium' } } satisfies SxProps<Theme>
 export const CLICKABLE_ROW_SX = { cursor: 'pointer' } satisfies SxProps<Theme>
