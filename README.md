@@ -41,7 +41,10 @@ Servisler hazır olunca:
 |---|---|
 | http://localhost:3000 | Arayüz |
 | http://localhost:8080/swagger-ui.html | API dokümanı (Swagger UI) |
-| http://localhost:8080/actuator/health | Sağlık kontrolü |
+| http://127.0.0.1:8081/actuator/health | Sağlık kontrolü (hazırlık sinyali veritabanını da kapsar) |
+| http://127.0.0.1:8081/actuator/prometheus | Uygulama metrikleri (Prometheus biçimi) |
+
+Yönetim portu (8081) yalnızca makinenin kendi arayüzüne ve Docker ağına açıktır. API'den ayrı tutulur, çünkü metrik kazıyıcılar kimlik taşımaz. Arayüz, backend hazır olduğunu bildirmeden başlamaz. Backend logları JSON (ECS) biçimindedir ve her satırda istek kimliği bulunur.
 
 İlk açılışta yapılandırmadaki yönetici hesabı oluşturulur: kullanıcı adı `admin`, şifre `admin12345`. Bu değerler yerel deneme içindir. Başka bir ortamda `ADMIN_PASSWORD` ve `JWT_SECRET` mutlaka değiştirilmelidir.
 
@@ -53,7 +56,7 @@ scripts/demo-data.sh
 
 Betik iki müşteri, dört hesap ve başarısız bir deneme dahil birkaç işlem oluşturur. Müşteri girişleri `ayse` / `ayse12345` ve `mehmet` / `mehmet12345`.
 
-Portlar doluysa ortam değişkeniyle değiştirilebilir:
+Tüm ayarlar `.env.example` dosyasında listelidir. Kopyalayıp `.env` olarak düzenlerseniz Compose onu otomatik okur. Portlar doluysa ortam değişkeniyle de değiştirilebilir:
 
 ```bash
 BACKEND_PORT=18080 FRONTEND_PORT=3001 docker compose up -d --build
@@ -130,6 +133,9 @@ cd frontend && npm run build && npm run lint
 | `JWT_TTL` | `PT8H` | Token geçerlilik süresi |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | `admin`, `admin12345` | Hiç yönetici yoksa ilk açılışta oluşturulan hesap |
 | `MAX_TRANSACTION_AMOUNT` | `1000000.00` | Tek işlem limiti |
+| `DB_STATEMENT_TIMEOUT` | `30s` | Tek bir veritabanı sorgusunun en uzun süresi |
+| `MANAGEMENT_PORT` | `8081` | Sağlık ve metrik uç noktalarının portu |
+| `LOG_FORMAT` | `ecs` (Compose'da) | `ecs` ile JSON log, boş bırakılırsa düz metin |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Arayüzün backend'e doğrudan bağlandığı durumlar için izinli kökenler |
 
 ## Proje yapısı
