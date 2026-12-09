@@ -8,6 +8,8 @@ spring:
     hikari:
       maximum-pool-size: ${DB_POOL_SIZE:20}
       connection-timeout: 5000
+      # No statement may hold a pooled connection longer than this, so one runaway report cannot drain the pool.
+      connection-init-sql: SET statement_timeout = '${DB_STATEMENT_TIMEOUT:30s}'
   jpa:
     open-in-view: false
     hibernate:
