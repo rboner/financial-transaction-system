@@ -31,9 +31,8 @@ class LedgerEntry {
     @JoinColumn(name = "transaction_id", nullable = false, updatable = false)
     private FinancialTransaction transaction;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "account_id", nullable = false, updatable = false)
-    private Account account;
+    @Column(name = "account_id", nullable = false, updatable = false)
+    private Long accountId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, updatable = false, length = 6)
@@ -54,7 +53,7 @@ class LedgerEntry {
     private LedgerEntry(FinancialTransaction transaction, Account account, EntryDirection direction,
                         BigDecimal signedAmount, Instant now) {
         this.transaction = transaction;
-        this.account = account;
+        this.accountId = account.getId();
         this.direction = direction;
         this.amount = signedAmount;
         this.balanceAfter = account.isSystem() ? null : account.getBalance();
@@ -77,8 +76,8 @@ class LedgerEntry {
         return transaction;
     }
 
-    public Account getAccount() {
-        return account;
+    public Long getAccountId() {
+        return accountId;
     }
 
     public EntryDirection getDirection() {

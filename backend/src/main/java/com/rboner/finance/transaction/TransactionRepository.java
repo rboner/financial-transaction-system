@@ -5,10 +5,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import jakarta.persistence.LockModeType;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -23,14 +19,6 @@ interface TransactionRepository extends JpaRepository<FinancialTransaction, UUID
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from FinancialTransaction t where t.id = :id")
     Optional<FinancialTransaction> findByIdForUpdate(@Param("id") UUID id);
-
-    @EntityGraph(attributePaths = {"sourceAccount", "targetAccount"})
-    @Query("select t from FinancialTransaction t where t.id = :id")
-    Optional<FinancialTransaction> findWithAccounts(@Param("id") UUID id);
-
-    @Override
-    @EntityGraph(attributePaths = {"sourceAccount", "targetAccount"})
-    Page<FinancialTransaction> findAll(Specification<FinancialTransaction> spec, Pageable pageable);
 
     @Query(value = "select nextval('transaction_reference_seq')", nativeQuery = true)
     long nextReferenceSequence();

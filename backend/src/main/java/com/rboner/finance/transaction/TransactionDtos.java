@@ -4,6 +4,7 @@ import com.rboner.finance.account.Account;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
 import com.rboner.finance.common.money.PositiveAmount;
+import com.rboner.finance.transaction.AccountDirectory.AccountsById;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -36,20 +37,20 @@ public final class TransactionDtos {
                                       String targetAccountNumber, String description, ErrorCode failureCode,
                                       String failureReason, Instant createdAt, Instant completedAt) {
 
-        static TransactionResponse from(FinancialTransaction tx) {
+        static TransactionResponse from(FinancialTransaction tx, AccountsById accounts) {
             return new TransactionResponse(tx.getId(), tx.getReferenceNo(), tx.getType(), tx.getStatus(),
-                    tx.getAmount(), tx.getCurrency(), tx.getSourceAccount().getAccountNumber(),
-                    tx.getTargetAccount().getAccountNumber(), tx.getDescription(), tx.getFailureCode(),
-                    tx.getFailureReason(), tx.getCreatedAt(), tx.getCompletedAt());
+                    tx.getAmount(), tx.getCurrency(), accounts.get(tx.getSourceAccountId()).getAccountNumber(),
+                    accounts.get(tx.getTargetAccountId()).getAccountNumber(), tx.getDescription(),
+                    tx.getFailureCode(), tx.getFailureReason(), tx.getCreatedAt(), tx.getCompletedAt());
         }
     }
 
     public record LedgerEntryResponse(String accountNumber, EntryDirection direction, BigDecimal amount,
                                       BigDecimal balanceAfter, Instant createdAt) {
 
-        static LedgerEntryResponse from(LedgerEntry entry) {
-            return new LedgerEntryResponse(entry.getAccount().getAccountNumber(), entry.getDirection(),
-                    entry.getAmount(), entry.getBalanceAfter(), entry.getCreatedAt());
+        static LedgerEntryResponse from(LedgerEntry entry, AccountsById accounts) {
+            return new LedgerEntryResponse(accounts.get(entry.getAccountId()).getAccountNumber(),
+                    entry.getDirection(), entry.getAmount(), entry.getBalanceAfter(), entry.getCreatedAt());
         }
     }
 
@@ -70,9 +71,9 @@ public final class TransactionDtos {
                                              String description, ErrorCode failureCode, Instant createdAt,
                                              Instant completedAt) {
 
-        static AccountTransactionResponse from(FinancialTransaction tx, Long accountId) {
-            boolean outgoing = tx.getSourceAccount().getId().equals(accountId);
-            Account counterparty = outgoing ? tx.getTargetAccount() : tx.getSourceAccount();
+        static AccountTransactionResponse from(FinancialTransaction tx, long accountId, AccountsById accounts) {
+            boolean outgoing = tx.getSourceAccountId() == accountId;
+            Account counterparty = accounts.get(outgoing ? tx.getTargetAccountId() : tx.getSourceAccountId());
             return new AccountTransactionResponse(tx.getId(), tx.getReferenceNo(), tx.getType(), tx.getStatus(),
                     outgoing ? FlowDirection.OUT : FlowDirection.IN, tx.getAmount(), tx.getCurrency(),
                     counterparty.isSystem() ? null : counterparty.getAccountNumber(), tx.getDescription(),

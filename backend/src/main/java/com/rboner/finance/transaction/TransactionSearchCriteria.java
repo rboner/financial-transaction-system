@@ -33,8 +33,8 @@ record TransactionSearchCriteria(Long accountId, Instant from, Instant to, Trans
             List<Predicate> predicates = new ArrayList<>();
             if (accountId != null) {
                 predicates.add(cb.or(
-                        cb.equal(root.get("sourceAccount").get("id"), accountId),
-                        cb.equal(root.get("targetAccount").get("id"), accountId)));
+                        cb.equal(root.get("sourceAccountId"), accountId),
+                        cb.equal(root.get("targetAccountId"), accountId)));
             }
             if (from != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("createdAt"), from));

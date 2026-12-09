@@ -8,6 +8,7 @@ import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.web.PageResponse;
 import com.rboner.finance.security.AccessPolicy;
 import com.rboner.finance.security.CurrentUser;
+import com.rboner.finance.transaction.AccountDirectory.AccountsById;
 import com.rboner.finance.transaction.TransactionDtos.AccountTransactionResponse;
 import com.rboner.finance.transaction.TransactionDtos.BalanceAtResponse;
 import com.rboner.finance.transaction.TransactionDtos.LedgerEntryResponse;
@@ -17,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,31 +30,34 @@ class TransactionQueryService {
     private final TransactionRepository transactions;
     private final LedgerEntryRepository ledgerEntries;
     private final AccountRepository accounts;
+    private final AccountDirectory accountDirectory;
     private final AccountAccess accountAccess;
     private final AccessPolicy accessPolicy;
 
     TransactionQueryService(TransactionRepository transactions, LedgerEntryRepository ledgerEntries,
-                                   AccountRepository accounts, AccountAccess accountAccess,
-                                   AccessPolicy accessPolicy) {
+                            AccountRepository accounts, AccountDirectory accountDirectory,
+                            AccountAccess accountAccess, AccessPolicy accessPolicy) {
         this.transactions = transactions;
         this.ledgerEntries = ledgerEntries;
         this.accounts = accounts;
+        this.accountDirectory = accountDirectory;
         this.accountAccess = accountAccess;
         this.accessPolicy = accessPolicy;
     }
 
     public TransactionDetailResponse detail(CurrentUser user, UUID transactionId) {
-        FinancialTransaction tx = transactions.findWithAccounts(transactionId)
+        FinancialTransaction tx = transactions.findById(transactionId)
                 .orElseThrow(() -> ApiException.notFound(ErrorCode.TRANSACTION_NOT_FOUND, transactionId));
-        if (!user.isAdmin() && !user.owns(tx.getSourceAccount().getCustomerId())
-                && !user.owns(tx.getTargetAccount().getCustomerId())) {
+        AccountsById parties = accountDirectory.forTransactions(List.of(tx));
+        if (!user.isAdmin() && !user.owns(parties.get(tx.getSourceAccountId()).getCustomerId())
+                && !user.owns(parties.get(tx.getTargetAccountId()).getCustomerId())) {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
         List<LedgerEntryResponse> entries = ledgerEntries.findByTransactionIdOrderByIdAsc(transactionId).stream()
-                .filter(entry -> user.isAdmin() || user.owns(entry.getAccount().getCustomerId()))
-                .map(LedgerEntryResponse::from)
+                .filter(entry -> user.isAdmin() || user.owns(parties.get(entry.getAccountId()).getCustomerId()))
+                .map(entry -> LedgerEntryResponse.from(entry, parties))
                 .toList();
-        return new TransactionDetailResponse(TransactionResponse.from(tx), entries);
+        return new TransactionDetailResponse(TransactionResponse.from(tx, parties), entries);
     }
 
     public PageResponse<AccountTransactionResponse> accountHistory(CurrentUser user, Long accountId,
@@ -60,16 +65,18 @@ class TransactionQueryService {
                                                                    Pageable pageable) {
         Account account = findAccount(accountId);
         accountAccess.requireReadable(user, account);
-        return PageResponse.of(
-                transactions.findAll(criteria.forAccount(accountId).toSpecification(), pageable),
-                tx -> AccountTransactionResponse.from(tx, accountId));
+        Page<FinancialTransaction> page =
+                transactions.findAll(criteria.forAccount(accountId).toSpecification(), pageable);
+        AccountsById parties = accountDirectory.forTransactions(page.getContent());
+        return PageResponse.of(page, tx -> AccountTransactionResponse.from(tx, accountId, parties));
     }
 
     public PageResponse<TransactionResponse> search(CurrentUser user, TransactionSearchCriteria criteria,
                                                     Pageable pageable) {
         accessPolicy.requireAdmin(user);
-        return PageResponse.of(transactions.findAll(criteria.toSpecification(), pageable),
-                TransactionResponse::from);
+        Page<FinancialTransaction> page = transactions.findAll(criteria.toSpecification(), pageable);
+        AccountsById parties = accountDirectory.forTransactions(page.getContent());
+        return PageResponse.of(page, tx -> TransactionResponse.from(tx, parties));
     }
 
     /**

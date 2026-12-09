@@ -1,16 +1,12 @@
 package com.rboner.finance.transaction;
 
-import com.rboner.finance.account.Account;
 import com.rboner.finance.common.error.ErrorCode;
 import com.rboner.finance.common.money.CurrencyCode;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -49,13 +45,11 @@ class FinancialTransaction {
     @Column(nullable = false, updatable = false, length = 3)
     private CurrencyCode currency;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "source_account_id", nullable = false, updatable = false)
-    private Account sourceAccount;
+    @Column(name = "source_account_id", nullable = false, updatable = false)
+    private Long sourceAccountId;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "target_account_id", nullable = false, updatable = false)
-    private Account targetAccount;
+    @Column(name = "target_account_id", nullable = false, updatable = false)
+    private Long targetAccountId;
 
     @Column(updatable = false)
     private String description;
@@ -85,16 +79,16 @@ class FinancialTransaction {
     protected FinancialTransaction() {
     }
 
-    static FinancialTransaction pending(String referenceNo, MovementCommand command, Account source, Account target,
-                                        IdempotentRequest request, Instant now) {
+    static FinancialTransaction pending(String referenceNo, MovementCommand command, IdempotentRequest request,
+                                        Instant now) {
         FinancialTransaction tx = new FinancialTransaction();
         tx.referenceNo = referenceNo;
         tx.type = command.type();
         tx.status = TransactionStatus.PENDING;
         tx.amount = command.amount();
-        tx.currency = source.getCurrency();
-        tx.sourceAccount = source;
-        tx.targetAccount = target;
+        tx.currency = command.currency();
+        tx.sourceAccountId = command.sourceAccountId();
+        tx.targetAccountId = command.targetAccountId();
         tx.description = command.description();
         tx.idempotencyKey = request.key();
         tx.requestHash = request.fingerprint();
@@ -152,12 +146,12 @@ class FinancialTransaction {
         return currency;
     }
 
-    public Account getSourceAccount() {
-        return sourceAccount;
+    public Long getSourceAccountId() {
+        return sourceAccountId;
     }
 
-    public Account getTargetAccount() {
-        return targetAccount;
+    public Long getTargetAccountId() {
+        return targetAccountId;
     }
 
     public String getDescription() {

@@ -16,6 +16,7 @@ import com.rboner.finance.transaction.TransactionDtos.WithdrawalRequest;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -47,18 +48,21 @@ public class MoneyMovementService {
     private final AccountAccess accountAccess;
     private final TransactionRepository transactions;
     private final LedgerPostingService ledgerPosting;
+    private final AccountDirectory accountDirectory;
     private final TransactionTemplate transactionTemplate;
     private final AppProperties properties;
     private final Clock clock;
 
     public MoneyMovementService(AccountRepository accounts, AccountAccess accountAccess,
                                 TransactionRepository transactions, LedgerPostingService ledgerPosting,
+                                AccountDirectory accountDirectory,
                                 PlatformTransactionManager transactionManager, AppProperties properties,
                                 Clock clock) {
         this.accounts = accounts;
         this.accountAccess = accountAccess;
         this.transactions = transactions;
         this.ledgerPosting = ledgerPosting;
+        this.accountDirectory = accountDirectory;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.properties = properties;
         this.clock = clock;
@@ -69,7 +73,7 @@ public class MoneyMovementService {
         accountAccess.requireOperable(user, account);
         Account cash = cashAccount(account.getCurrency());
         return execute(user, idempotencyKey,
-                MovementCommand.deposit(cash.getId(), account.getId(), request.amount(), clean(request.description())));
+                MovementCommand.deposit(cash, account, request.amount(), clean(request.description())));
     }
 
     public MovementOutcome withdraw(CurrentUser user, String idempotencyKey, WithdrawalRequest request) {
@@ -77,7 +81,7 @@ public class MoneyMovementService {
         accountAccess.requireOperable(user, account);
         Account cash = cashAccount(account.getCurrency());
         return execute(user, idempotencyKey,
-                MovementCommand.withdrawal(account.getId(), cash.getId(), request.amount(), clean(request.description())));
+                MovementCommand.withdrawal(account, cash, request.amount(), clean(request.description())));
     }
 
     public MovementOutcome transfer(CurrentUser user, String idempotencyKey, TransferRequest request) {
@@ -90,7 +94,7 @@ public class MoneyMovementService {
             throw new ApiException(ErrorCode.SAME_ACCOUNT);
         }
         return execute(user, idempotencyKey,
-                MovementCommand.transfer(source.getId(), target.getId(), request.amount(), clean(request.description())));
+                MovementCommand.transfer(source, target, request.amount(), clean(request.description())));
     }
 
     private MovementOutcome execute(CurrentUser user, String idempotencyKey, MovementCommand command) {
@@ -116,10 +120,7 @@ public class MoneyMovementService {
     }
 
     private UUID registerPending(IdempotentRequest request, MovementCommand command) {
-        Account source = accounts.getReferenceById(command.sourceAccountId());
-        Account target = accounts.getReferenceById(command.targetAccountId());
-        FinancialTransaction tx = FinancialTransaction.pending(nextReferenceNo(), command, source, target, request,
-                clock.instant());
+        FinancialTransaction tx = FinancialTransaction.pending(nextReferenceNo(), command, request, clock.instant());
         transactions.saveAndFlush(tx);
         return tx.getId();
     }
@@ -183,8 +184,8 @@ public class MoneyMovementService {
     }
 
     private TransactionResponse load(UUID transactionId) {
-        return transactionTemplate.execute(status -> transactions.findWithAccounts(transactionId)
-                .map(TransactionResponse::from)
+        return transactionTemplate.execute(status -> transactions.findById(transactionId)
+                .map(tx -> TransactionResponse.from(tx, accountDirectory.forTransactions(List.of(tx))))
                 .orElseThrow(() -> ApiException.notFound(ErrorCode.TRANSACTION_NOT_FOUND, transactionId)));
     }
 

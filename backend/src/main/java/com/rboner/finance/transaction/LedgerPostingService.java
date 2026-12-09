@@ -48,8 +48,8 @@ class LedgerPostingService {
             return;
         }
 
-        Long sourceId = tx.getSourceAccount().getId();
-        Long targetId = tx.getTargetAccount().getId();
+        long sourceId = tx.getSourceAccountId();
+        long targetId = tx.getTargetAccountId();
         TransactionType type = tx.getType();
         Account source;
         Account target;
