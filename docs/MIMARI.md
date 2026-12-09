@@ -132,7 +132,7 @@ Consistency is not left to a single place. It is protected layer by layer:
 
 ## 8. Reporting and indexes
 
-Reports are aggregated with a single SQL query: `SUM(...) FILTER (WHERE ...)` computes money in, money out and status counts within the same scan. Only the result rows reach the application, and transactions are not loaded into memory. System-wide totals are split by currency, because adding TL and dollars together makes no sense. Report, statement and transaction detail queries run in a read-only `REPEATABLE READ` transaction, so a statement's opening balance, totals and rows all come from the same snapshot.
+Reports are aggregated with a single SQL query: `SUM(...) FILTER (WHERE ...)` computes money in, money out and status counts within the same scan. Only the result rows reach the application, and transactions are not loaded into memory. System-wide totals are split by currency, because adding TL and dollars together makes no sense. Report, statement, transaction detail and audit log page queries run in a read-only `REPEATABLE READ` transaction, so a statement's opening balance, totals and rows all come from the same snapshot.
 
 Day, week and month boundaries are drawn with `date_trunc(..., created_at AT TIME ZONE 'Europe/Istanbul')`. Timestamps are stored in UTC. The time zone database also knows historical offsets: Türkiye used UTC+2 in winter until 2016, and the report tests caught this.
 
@@ -373,7 +373,7 @@ Tutarlılık tek bir yere bırakılmadı, katman katman korunur:
 
 ## 8. Raporlama ve indeksler
 
-Raporlar tek bir SQL sorgusuyla toplanır: `SUM(...) FILTER (WHERE ...)` aynı tarama içinde giriş, çıkış ve durum sayılarını hesaplar. Uygulamaya yalnızca sonuç satırları gelir, işlemler belleğe yüklenmez. Sistem geneli toplamlar para birimine göre ayrılır, çünkü TL ile doları toplamak anlamsızdır. Rapor, ekstre ve işlem detayı sorguları salt okunur bir `REPEATABLE READ` transaction içinde çalışır, böylece bir ekstrenin devreden bakiyesi, toplamları ve satırları aynı anlık görüntüden gelir.
+Raporlar tek bir SQL sorgusuyla toplanır: `SUM(...) FILTER (WHERE ...)` aynı tarama içinde giriş, çıkış ve durum sayılarını hesaplar. Uygulamaya yalnızca sonuç satırları gelir, işlemler belleğe yüklenmez. Sistem geneli toplamlar para birimine göre ayrılır, çünkü TL ile doları toplamak anlamsızdır. Rapor, ekstre, işlem detayı ve denetim kaydı sayfası sorguları salt okunur bir `REPEATABLE READ` transaction içinde çalışır, böylece bir ekstrenin devreden bakiyesi, toplamları ve satırları aynı anlık görüntüden gelir.
 
 Gün, hafta ve ay sınırları `date_trunc(..., created_at AT TIME ZONE 'Europe/Istanbul')` ile çizilir. Zaman damgaları UTC saklanır. Saat dilimi veritabanı tarihsel farkları da bilir: Türkiye 2016'ya kadar kışın UTC+2 kullanıyordu ve rapor testleri bunu yakaladı.
 

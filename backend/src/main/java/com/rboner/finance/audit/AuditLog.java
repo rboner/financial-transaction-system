@@ -12,6 +12,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 /** Append-only store of audited actions; a trigger rejects updates and deletes. */
@@ -40,6 +42,7 @@ class AuditLog {
                 .update();
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     PageResponse<AuditEntry> page(String subjectType, String subjectId, int page, int size) {
         Pageable pageable = PageRequests.of(page, size);
         String filter = """
