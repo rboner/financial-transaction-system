@@ -51,10 +51,10 @@ export function LoginPage() {
       >
         <BrandLockup large onDark />
         <Box sx={{ maxWidth: 440 }}>
-          <Typography variant="h6" component="p" sx={{ fontSize: 28, lineHeight: '36px' }}>
+          <Typography variant="h5" component="p">
             {t('login.tagline')}
           </Typography>
-          <Box sx={{ mt: 4, border: 1, borderColor: 'currentColor', borderRadius: '6px' }}>
+          <Box sx={{ mt: 4, border: 1, borderColor: 'currentColor', borderRadius: 1.5 }}>
             {SAMPLE_POSTING.map((row, index) => (
               <Box
                 key={index}

@@ -16,4 +16,11 @@ export const TYPOGRAPHY: ThemeOptions['typography'] = {
   button: { fontSize: '14px', fontWeight: 600, lineHeight: '20px', textTransform: 'none', letterSpacing: 0 },
   caption: { fontSize: '13px', fontWeight: 400, lineHeight: '18px' },
   overline: { fontSize: '13px', fontWeight: 600, lineHeight: '18px', textTransform: 'none', letterSpacing: 0 },
+  // DESIGN.md roles that MUI has no variant for.
+  kpi: { fontFamily: FONTS.body, fontSize: '28px', fontWeight: 600, lineHeight: '36px' },
+  amountLarge: { fontFamily: FONTS.body, fontSize: '22px', fontWeight: 600, lineHeight: '28px' },
+  amount: { fontFamily: FONTS.body, fontSize: '18px', fontWeight: 600, lineHeight: '24px' },
+  monoId: { fontFamily: FONTS.mono, fontSize: '13px', fontWeight: 400, lineHeight: '20px' },
+  wordmark: { ...heading, fontSize: '22px', lineHeight: '28px' },
+  wordmarkLarge: { ...heading, fontSize: '32px', lineHeight: '38px' },
 }

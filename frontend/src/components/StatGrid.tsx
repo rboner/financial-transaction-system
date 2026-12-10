@@ -25,7 +25,7 @@ export function StatGrid({ items }: { items: StatItem[] }) {
           <Typography variant="subtitle2" component="p" sx={{ color: 'text.secondary' }}>
             {item.label}
           </Typography>
-          <Typography component="p" sx={{ mt: 0.5, fontSize: 28, lineHeight: '36px', fontWeight: 600, color: item.tone ? `${item.tone}.text` : 'text.primary' }}>
+          <Typography variant="kpi" sx={{ mt: 0.5, color: item.tone ? `${item.tone}.text` : 'text.primary' }}>
             {item.value}
           </Typography>
         </Box>

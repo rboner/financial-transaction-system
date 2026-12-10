@@ -58,7 +58,7 @@ export function AccountList({ accounts, emptyAction }: { accounts: Account[]; em
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <Typography component="p" sx={{ fontSize: 22, fontWeight: 600, lineHeight: '28px', textAlign: 'right' }}>
+                <Typography variant="amountLarge" sx={{ textAlign: 'right' }}>
                   {formatMoney(account.balance, account.currency)}
                 </Typography>
                 <Icon symbol={ChevronIcon} fontSize="small" sx={{ color: 'text.secondary' }} />

@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
-import { counterpartyLabel, failureLabel, formatDateTime, formatMoneyIn, formatMoneyOut, typeLabel } from '../lib/format'
+import { counterpartyLabel, failureLabel, formatDateTime, formatMoney, formatMoneyIn, formatMoneyOut, typeLabel } from '../lib/format'
 import { StatusBadge } from './Badges'
 import { CLICKABLE_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX, MONO_SX } from './ledgerTableStyles'
 import { EmptyState, ErrorNotice } from './Notice'
@@ -77,10 +77,10 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
                   </TableCell>
                   <TableCell sx={row.counterpartyAccountNumber ? MONO_SX : undefined}>{counterpartyLabel(row.counterpartyAccountNumber)}</TableCell>
                   <TableCell className="amount" sx={DEBIT_CELL_SX}>
-                    {row.direction === 'OUT' && formatMoneyOut(row.amount, currency)}
+                    {row.direction === 'OUT' && (row.status === 'FAILED' ? formatMoney(row.amount, currency) : formatMoneyOut(row.amount, currency))}
                   </TableCell>
                   <TableCell className="amount" sx={CREDIT_CELL_SX}>
-                    {row.direction === 'IN' && formatMoneyIn(row.amount, currency)}
+                    {row.direction === 'IN' && (row.status === 'FAILED' ? formatMoney(row.amount, currency) : formatMoneyIn(row.amount, currency))}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={row.status} />

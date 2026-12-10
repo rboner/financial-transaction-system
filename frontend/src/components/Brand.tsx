@@ -20,21 +20,21 @@ export function BrandMark({ size = 32, color }: { size?: 16 | 32 | 48; color?: s
   )
 }
 
-/** Mark and wordmark; the admin variant sets "Yönetim" under the wordmark so it fits the 240px sidebar. */
-export function BrandLockup({ admin = false, large = false, onDark = false }: { admin?: boolean; large?: boolean; onDark?: boolean }) {
+/**
+ * Mark and wordmark; the admin variant sets "Yönetim" under the wordmark so it fits the 240px sidebar, and the
+ * compact one drops the wordmark on phones so the customer top bar fits the screen.
+ */
+export function BrandLockup({ admin = false, large = false, onDark = false, compact = false }: { admin?: boolean; large?: boolean; onDark?: boolean; compact?: boolean }) {
   const { t } = useTranslation('shell')
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: large ? 2 : 1.5, flex: 'none' }}>
       <BrandMark size={large ? 48 : 32} color={onDark ? 'common.white' : undefined} />
-      <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-        <Typography
-          component="span"
-          sx={{ fontFamily: 'h6.fontFamily', fontWeight: 600, fontSize: large ? 32 : 22, lineHeight: 1.2, color: onDark ? 'common.white' : 'text.primary' }}
-        >
+      <Box sx={{ display: compact ? { xs: 'none', sm: 'flex' } : 'flex', flexDirection: 'column' }}>
+        <Typography variant={large ? 'wordmarkLarge' : 'wordmark'} sx={{ color: onDark ? 'common.white' : 'text.primary' }}>
           Hesap Defteri
         </Typography>
         {admin && (
-          <Typography component="span" variant="caption" sx={{ color: 'text.disabled', fontWeight: 600 }}>
+          <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
             {t('brand.admin')}
           </Typography>
         )}

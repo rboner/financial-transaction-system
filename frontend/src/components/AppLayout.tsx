@@ -77,8 +77,8 @@ function CustomerLayout() {
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
       <AppBar position="sticky" color="inherit" elevation={0} sx={{ bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
         <Toolbar sx={{ minHeight: { xs: 56 }, maxWidth: 960 + 48, width: '100%', mx: 'auto', px: { xs: 2, sm: 3 }, gap: { xs: 2, sm: 4 } }}>
-          <BrandLockup />
-          <Box component="nav" aria-label={t('menu.label')} sx={{ display: 'flex', alignSelf: 'stretch', gap: 3 }}>
+          <BrandLockup compact />
+          <Box component="nav" aria-label={t('menu.label')} sx={{ display: 'flex', alignSelf: 'stretch', gap: { xs: 2, sm: 3 } }}>
             {CUSTOMER_LINKS.map((link) => (
               <Box
                 key={link.to}
@@ -125,13 +125,18 @@ function UserMenu() {
     <>
       <Button
         color="inherit"
+        startIcon={<Icon symbol={PersonIcon} />}
         endIcon={<Icon symbol={ExpandIcon} />}
+        aria-label={name}
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         onClick={(event: MouseEvent<HTMLElement>) => setAnchor(event.currentTarget)}
-        sx={{ color: 'text.primary' }}
+        sx={{ color: 'text.primary', minWidth: 0, '& .MuiButton-startIcon': { display: { sm: 'none' }, mr: 0 } }}
       >
-        {name}
+        {/* On a phone the button shrinks to its icons so the bar fits; the name stays its accessible label. */}
+        <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+          {name}
+        </Box>
       </Button>
       <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
         <MenuItem

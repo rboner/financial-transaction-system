@@ -25,6 +25,11 @@ export const COMPONENTS: Components<Omit<Theme, 'components'>> = {
       '*:focus-visible': { outline: `2px solid ${theme.palette.ledger.focus}`, outlineOffset: 2 },
     }),
   },
+  MuiTypography: {
+    defaultProps: {
+      variantMapping: { kpi: 'p', amountLarge: 'p', amount: 'p', monoId: 'span', wordmark: 'span', wordmarkLarge: 'span' },
+    },
+  },
   MuiButton: {
     defaultProps: { disableElevation: true },
     styleOverrides: {

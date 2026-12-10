@@ -1,18 +1,16 @@
 import type { SxProps, Theme } from '@mui/material'
-import { FONTS } from '../theme/constants'
 
 /**
- * The Mizan ledger table: ruled rows, no zebra. Failed attempts are muted, never struck through; their chip and
- * reason explain them.
+ * The Mizan ledger table: ruled rows, no zebra. Failed attempts are muted and their amount carries no sign, since it
+ * never moved; the chip and the reason explain them.
  */
 export const LEDGER_TABLE_SX = {
   '& thead th': { color: 'text.secondary' },
   '& tbody td': { borderBottomColor: 'divider' },
-  '& tbody tr.failed td': { color: 'text.disabled' },
-  '& tbody tr.failed td.amount': { color: 'text.disabled' },
+  '& tbody tr.failed td, & tbody tr.failed td.amount': { color: 'text.secondary' },
 } satisfies SxProps<Theme>
 
-export const MONO_SX = { fontFamily: FONTS.mono, fontSize: 13, lineHeight: '20px' } satisfies SxProps<Theme>
+export const MONO_SX = { typography: 'monoId' } satisfies SxProps<Theme>
 
 export const AMOUNT_CELL_SX = { textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 } satisfies SxProps<Theme>
 

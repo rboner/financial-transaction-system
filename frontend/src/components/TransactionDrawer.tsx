@@ -135,7 +135,7 @@ function Side({ entry, kind, fallbackAccount, transaction }: SideProps) {
   const isCash = kind === 'debit' ? sourceIsCash(transaction.type) : targetIsCash(transaction.type)
   return (
     <Box sx={{ p: 1, pb: 1.5 }}>
-      <Typography component="p" sx={{ fontSize: 18, fontWeight: 600, lineHeight: '24px', color: kind === 'debit' ? 'text.primary' : 'success.text' }}>
+      <Typography variant="amount" sx={{ color: kind === 'debit' ? 'text.primary' : 'success.text' }}>
         {kind === 'debit' ? formatMoneyOut(transaction.amount, currency) : formatMoneyIn(transaction.amount, currency)}
       </Typography>
       <Typography variant="caption" component="p" sx={{ color: 'text.secondary', ...(isCash ? {} : MONO_SX) }}>
