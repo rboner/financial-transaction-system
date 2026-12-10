@@ -11,8 +11,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Menu,
-  MenuItem,
+  Popover,
   Stack,
   ToggleButton,
   ToggleButtonGroup,
@@ -128,7 +127,7 @@ function UserMenu() {
         startIcon={<Icon symbol={PersonIcon} />}
         endIcon={<Icon symbol={ExpandIcon} />}
         aria-label={name}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-expanded={anchor !== null}
         onClick={(event: MouseEvent<HTMLElement>) => setAnchor(event.currentTarget)}
         sx={{ color: 'text.primary', minWidth: 0, '& .MuiButton-startIcon': { display: { sm: 'none' }, mr: 0 } }}
@@ -138,20 +137,31 @@ function UserMenu() {
           {name}
         </Box>
       </Button>
-      <Menu anchorEl={anchor} open={anchor !== null} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <MenuItem
-          onClick={() => {
-            setAnchor(null)
-            navigate('/profil')
-          }}
-        >
-          <ListItemIcon>
-            <Icon symbol={PersonIcon} fontSize="small" />
-          </ListItemIcon>
-          {t('nav.profile')}
-        </MenuItem>
-        <Divider />
-        <Box sx={{ px: 2, py: 1, width: 260 }}>
+      {/* A Popover, not a Menu: it holds toggle groups, which need Tab and their own arrow keys. */}
+      <Popover
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { role: 'dialog', 'aria-label': name, sx: { width: 280, py: 1 } } }}
+      >
+        <Box sx={{ px: 1 }}>
+          <Button
+            fullWidth
+            color="inherit"
+            startIcon={<Icon symbol={PersonIcon} />}
+            onClick={() => {
+              setAnchor(null)
+              navigate('/profil')
+            }}
+            sx={{ justifyContent: 'flex-start', px: 1 }}
+          >
+            {t('nav.profile')}
+          </Button>
+        </Box>
+        <Divider sx={{ my: 1 }} />
+        <Box sx={{ px: 2 }}>
           <Typography variant="caption" component="p" sx={{ color: 'text.secondary', fontWeight: 600, mb: 0.75 }}>
             {t('appearance.label')}
           </Typography>
@@ -161,14 +171,13 @@ function UserMenu() {
           </Typography>
           <LanguageSwitcher fullWidth />
         </Box>
-        <Divider />
-        <MenuItem onClick={logout}>
-          <ListItemIcon>
-            <Icon symbol={LogoutIcon} fontSize="small" />
-          </ListItemIcon>
-          {t('user.signOut')}
-        </MenuItem>
-      </Menu>
+        <Divider sx={{ my: 1 }} />
+        <Box sx={{ px: 1 }}>
+          <Button fullWidth color="inherit" startIcon={<Icon symbol={LogoutIcon} />} onClick={logout} sx={{ justifyContent: 'flex-start', px: 1 }}>
+            {t('user.signOut')}
+          </Button>
+        </Box>
+      </Popover>
     </>
   )
 }
