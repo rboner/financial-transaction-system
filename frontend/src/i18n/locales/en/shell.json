@@ -30,7 +30,8 @@
       "admin": "Administrator",
       "customer": "Customer"
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "language": "Language"
   },
   "login": {
     "tagline": "Every cent has two sides. When one goes out, the other comes in, so the total is always zero.",
@@ -47,5 +48,8 @@
   "profile": {
     "title": "My profile",
     "description": "Keep your contact details up to date."
+  },
+  "brand": {
+    "admin": "Administration"
   }
 }

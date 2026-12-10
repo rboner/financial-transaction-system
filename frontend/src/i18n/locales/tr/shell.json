@@ -30,7 +30,8 @@
       "admin": "Yönetici",
       "customer": "Müşteri"
     },
-    "signOut": "Çıkış yap"
+    "signOut": "Çıkış yap",
+    "language": "Dil"
   },
   "login": {
     "tagline": "Her kuruşun iki tarafı var. Biri çıkarken diğeri girer, toplam hep sıfırdır.",
@@ -47,5 +48,8 @@
   "profile": {
     "title": "Profilim",
     "description": "İletişim bilgilerinizi güncel tutun."
+  },
+  "brand": {
+    "admin": "Yönetim"
   }
 }

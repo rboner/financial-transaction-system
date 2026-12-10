@@ -57,7 +57,7 @@ export function CustomerProfileForm({ customer }: { customer: Customer }) {
           {FIELDS.map((field) => (
             <TextField
               key={field.key}
-              label={t(`fields.${field.key}`)}
+              label={field.key === 'phone' ? t('create.fields.phone') : t(`fields.${field.key}`)}
               type={field.type}
               autoComplete={field.autoComplete}
               value={form[field.key]}

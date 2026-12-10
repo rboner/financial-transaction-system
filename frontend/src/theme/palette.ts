@@ -1,7 +1,7 @@
-import { alpha, type PaletteOptions } from '@mui/material'
-import { COLORS, SURFACES } from './constants'
+import type { PaletteOptions } from '@mui/material'
+import { MIZAN } from './constants'
 import { readableOn } from './contrast'
-import { buildTagColors, HUE_TOKENS, textColor, type Mode, type TagHue } from './tokens'
+import { buildTagColors, HUE_TOKENS, type Mode, type TagHue } from './tokens'
 import './types'
 
 function semanticSlot(mode: Mode, hue: TagHue) {
@@ -11,38 +11,34 @@ function semanticSlot(mode: Mode, hue: TagHue) {
     main: tokens.solid,
     dark: tokens.strong,
     contrastText: readableOn(tokens.solid),
-    text: textColor(mode, hue),
+    text: tokens.solid,
   }
 }
 
 /**
- * Money leaving an account renders in `error`, money arriving in `success`, so the ledger colors follow
- * the semantic slots in both modes instead of being hard-coded.
+ * Money arriving renders in `success`; money leaving stays in ink with a minus sign, because red means an error
+ * or a failure only. The ochre `ledger.axis` is a 2px rule between the out and in columns, never text or fill.
  */
 export function buildPalette(mode: Mode): PaletteOptions {
-  const ink = mode === 'light' ? '#000000' : '#FFFFFF'
+  const m = MIZAN[mode]
   return {
     mode,
-    primary: semanticSlot(mode, 'pine'),
-    secondary: semanticSlot(mode, 'blue'),
+    primary: { ...semanticSlot(mode, 'pine'), dark: m.primaryHover },
+    secondary: semanticSlot(mode, 'gray'),
     success: semanticSlot(mode, 'green'),
     error: semanticSlot(mode, 'red'),
     warning: semanticSlot(mode, 'orange'),
     info: semanticSlot(mode, 'blue'),
-    grey: COLORS.gray,
-    background: SURFACES[mode],
-    text: {
-      primary: mode === 'light' ? COLORS.gray[900] : '#F2F5F3',
-      secondary: alpha(ink, mode === 'light' ? 0.62 : 0.7),
-      disabled: alpha(ink, 0.38),
-    },
-    divider: alpha(ink, mode === 'light' ? 0.12 : 0.14),
-    dividerStrong: alpha(ink, mode === 'light' ? 0.24 : 0.28),
+    background: { default: m.background, paper: m.surface, highlighted1: m.surfaceSunken },
+    text: { primary: m.textPrimary, secondary: m.textSecondary, disabled: m.textTertiary },
+    divider: m.divider,
+    dividerStrong: m.inputBorder,
     action: {
-      hover: alpha(ink, 0.05),
-      selected: alpha(ink, 0.09),
-      focus: alpha(ink, 0.12),
+      hover: mode === 'light' ? 'rgba(20, 35, 42, 0.04)' : 'rgba(227, 234, 240, 0.06)',
+      selected: m.primarySubtle,
+      focus: 'rgba(31, 111, 134, 0.16)',
     },
     tag: buildTagColors(mode),
+    ledger: { axis: m.axis, ink: m.textPrimary, tertiary: m.textTertiary, chartOut: m.chartOut, focus: m.focusRing },
   }
 }

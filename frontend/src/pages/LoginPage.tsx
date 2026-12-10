@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { Box, Button, Stack, TextField, Typography } from '@mui/material'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/AuthContext'
-import { BrandMark } from '../components/AppLayout'
+import { BrandLockup } from '../components/Brand'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { ErrorNotice } from '../components/Notice'
-import { formatMoney } from '../lib/format'
+import { formatMoneyIn, formatMoneyOut } from '../lib/format'
 
 const SAMPLE_AMOUNT = '4500.00'
 
@@ -35,7 +35,7 @@ export function LoginPage() {
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) 480px' }, minHeight: '100vh' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, minHeight: '100vh' }}>
       <Box
         component="section"
         aria-hidden="true"
@@ -49,34 +49,40 @@ export function LoginPage() {
           color: 'primary.contrastText',
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <BrandMark />
-          <Typography variant="subtitle1">Hesap Defteri</Typography>
-        </Box>
+        <BrandLockup large onDark />
         <Box sx={{ maxWidth: 440 }}>
-          <Typography variant="h4" component="p">
+          <Typography variant="h5" component="p">
             {t('login.tagline')}
           </Typography>
-          <Box sx={{ mt: 4, borderTop: 2, borderColor: 'currentColor' }}>
+          <Box sx={{ mt: 4, border: 1, borderColor: 'currentColor', borderRadius: 1.5 }}>
             {SAMPLE_POSTING.map((row, index) => (
               <Box
                 key={index}
-                sx={{ display: 'grid', gridTemplateColumns: '1fr 110px 110px', gap: 2, py: 1.25, borderBottom: 1, borderColor: 'currentColor', typography: 'body2', opacity: 0.9 }}
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 112px 112px',
+                  typography: 'subtitle2',
+                  borderTop: index === 0 ? 0 : 1,
+                  borderColor: 'currentColor',
+                  '& > span': { px: 2, py: 1.25 },
+                }}
               >
                 <Box component="span" sx={{ hyphens: 'auto' }}>{t('login.ledgerSample.rentTransfer')}</Box>
-                <Box component="span" sx={{ textAlign: 'right' }}>{row.debit && `−${formatMoney(row.debit, 'TRY')}`}</Box>
-                <Box component="span" sx={{ textAlign: 'right' }}>{row.credit && `+${formatMoney(row.credit, 'TRY')}`}</Box>
+                <Box component="span" sx={{ textAlign: 'right', borderRight: 2, borderColor: 'ledger.axis' }}>
+                  {row.debit && formatMoneyOut(row.debit, 'TRY')}
+                </Box>
+                <Box component="span" sx={{ textAlign: 'right' }}>{row.credit && formatMoneyIn(row.credit, 'TRY')}</Box>
               </Box>
             ))}
           </Box>
         </Box>
-        <Typography variant="body2" sx={{ opacity: 0.8 }}>
+        <Typography variant="subtitle2">
           {t('login.footnote')}
         </Typography>
       </Box>
       <Box
         component="main"
-        sx={{ position: 'relative', display: 'grid', alignContent: 'center', p: { xs: 3, md: 7 }, pt: { xs: 9, md: 7 }, bgcolor: 'background.paper' }}
+        sx={{ position: 'relative', display: 'grid', alignContent: 'center', justifyContent: 'center', gridTemplateColumns: 'minmax(0, 400px)', p: { xs: 3, md: 7 }, pt: { xs: 9, md: 7 }, bgcolor: 'background.paper' }}
       >
         <Box sx={{ position: 'absolute', top: { xs: 16, md: 24 }, right: { xs: 16, md: 24 } }}>
           <LanguageSwitcher />
@@ -99,7 +105,7 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
             {error !== null && <ErrorNotice error={error} />}
-            <Button type="submit" variant="contained" size="large" loading={submitting} disabled={!username || !password}>
+            <Button type="submit" variant="contained" loading={submitting} disabled={!username || !password}>
               {t('login.submit')}
             </Button>
           </Stack>

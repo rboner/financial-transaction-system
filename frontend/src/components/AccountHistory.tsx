@@ -4,9 +4,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
-import { counterpartyLabel, failureLabel, formatDateTime, formatMoney, typeLabel } from '../lib/format'
+import { counterpartyLabel, failureLabel, formatDateTime, formatMoney, formatMoneyIn, formatMoneyOut, typeLabel } from '../lib/format'
 import { StatusBadge } from './Badges'
-import { CLICKABLE_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from './ledgerTableStyles'
+import { CLICKABLE_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX, MONO_SX } from './ledgerTableStyles'
 import { EmptyState, ErrorNotice } from './Notice'
 import { Pagination } from './Pagination'
 import { INITIAL_FILTERS, isFiltered, toQuery } from '../lib/transactionFilters'
@@ -41,7 +41,7 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
         </EmptyState>
       ) : (
         <TableContainer>
-          <Table size="small" sx={LEDGER_TABLE_SX}>
+          <Table sx={LEDGER_TABLE_SX}>
             <TableHead>
               <TableRow>
                 <TableCell>{t('common:fields.date')}</TableCell>
@@ -66,17 +66,21 @@ export function AccountHistory({ accountId, currency }: { accountId: number; cur
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(row.createdAt)}</TableCell>
                   <TableCell>
                     <Typography variant="body2">{row.description ?? typeLabel(row.type)}</Typography>
-                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    <Typography variant="caption" component="p" sx={{ ...MONO_SX, color: 'text.secondary' }}>
                       {row.referenceNo}
-                      {row.failureCode && `, ${failureLabel(row.failureCode) ?? row.failureCode}`}
                     </Typography>
+                    {row.failureCode && (
+                      <Typography variant="caption" component="p" sx={{ color: 'text.secondary' }}>
+                        {failureLabel(row.failureCode) ?? row.failureCode}
+                      </Typography>
+                    )}
                   </TableCell>
-                  <TableCell>{counterpartyLabel(row.counterpartyAccountNumber)}</TableCell>
+                  <TableCell sx={row.counterpartyAccountNumber ? MONO_SX : undefined}>{counterpartyLabel(row.counterpartyAccountNumber)}</TableCell>
                   <TableCell className="amount" sx={DEBIT_CELL_SX}>
-                    {row.direction === 'OUT' && formatMoney(row.amount, currency)}
+                    {row.direction === 'OUT' && (row.status === 'FAILED' ? formatMoney(row.amount, currency) : formatMoneyOut(row.amount, currency))}
                   </TableCell>
                   <TableCell className="amount" sx={CREDIT_CELL_SX}>
-                    {row.direction === 'IN' && formatMoney(row.amount, currency)}
+                    {row.direction === 'IN' && (row.status === 'FAILED' ? formatMoney(row.amount, currency) : formatMoneyIn(row.amount, currency))}
                   </TableCell>
                   <TableCell>
                     <StatusBadge status={row.status} />

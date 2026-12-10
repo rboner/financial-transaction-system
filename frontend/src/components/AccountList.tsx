@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
   Box,
@@ -16,48 +16,58 @@ import {
 } from '@mui/material'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import AddIcon from '@material-symbols/svg-400/rounded/add.svg?react'
+import AddIcon from '@material-symbols/svg-400/outlined/add.svg?react'
+import ChevronIcon from '@material-symbols/svg-400/outlined/chevron_right.svg?react'
 import { api } from '../api/endpoints'
 import type { Account, Currency } from '../api/types'
 import { formatMoney } from '../lib/format'
 import { AccountStatusBadge } from './Badges'
 import { Icon } from './Icon'
+import { MONO_SX } from './ledgerTableStyles'
 import { EmptyState, ErrorNotice } from './Notice'
 
 const CURRENCY_OPTIONS: Currency[] = ['TRY', 'USD', 'EUR']
 
-export function AccountList({ accounts }: { accounts: Account[] }) {
+export function AccountList({ accounts, emptyAction }: { accounts: Account[]; emptyAction?: ReactNode }) {
   const { t } = useTranslation('accounts')
   if (accounts.length === 0) {
     return (
       <Card>
-        <EmptyState title={t('list.empty.title')}>{t('list.empty.body')}</EmptyState>
+        <EmptyState title={t('list.empty.title')}>
+          {t('list.empty.body')}
+          {emptyAction && <Box sx={{ mt: 2 }}>{emptyAction}</Box>}
+        </EmptyState>
       </Card>
     )
   }
   return (
-    <Stack spacing={1.5}>
-      {accounts.map((account) => (
-        <Card key={account.id}>
+    <Card component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+      {accounts.map((account, index) => (
+        <Box component="li" key={account.id} sx={{ borderTop: index === 0 ? 0 : 1, borderColor: 'divider' }}>
           <CardActionArea component={Link} to={`/hesaplar/${account.id}`} sx={{ px: 3, py: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="subtitle1">{account.name}</Typography>
+                  <Typography variant="subtitle1" component="span">
+                    {account.name}
+                  </Typography>
                   {account.status === 'PASSIVE' && <AccountStatusBadge status={account.status} />}
                 </Box>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                <Typography variant="body2" sx={{ ...MONO_SX, color: 'text.secondary', mt: 0.25 }}>
                   {account.accountNumber}
                 </Typography>
               </Box>
-              <Typography variant="h6" component="p" sx={{ textAlign: 'right' }}>
-                {formatMoney(account.balance, account.currency)}
-              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Typography variant="amountLarge" sx={{ textAlign: 'right' }}>
+                  {formatMoney(account.balance, account.currency)}
+                </Typography>
+                <Icon symbol={ChevronIcon} fontSize="small" sx={{ color: 'text.secondary' }} />
+              </Box>
             </Box>
           </CardActionArea>
-        </Card>
+        </Box>
       ))}
-    </Stack>
+    </Card>
   )
 }
 

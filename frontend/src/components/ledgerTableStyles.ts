@@ -1,23 +1,26 @@
 import type { SxProps, Theme } from '@mui/material'
 
-/** Shared styling of the passbook tables: money out reads in the error tone, money in in the success tone. */
+/**
+ * The Mizan ledger table: ruled rows, no zebra. Failed attempts are muted and their amount carries no sign, since it
+ * never moved; the chip and the reason explain them.
+ */
 export const LEDGER_TABLE_SX = {
-  '& thead th': {
-    bgcolor: 'background.highlighted1',
-    color: 'text.secondary',
-    fontWeight: 'medium',
-    whiteSpace: 'nowrap',
-    borderBottom: 2,
-    borderBottomColor: 'dividerStrong',
-  },
-  '& tbody tr.failed td': { color: 'text.secondary' },
-  '& tbody tr.failed td.amount': { textDecoration: 'line-through' },
+  '& thead th': { color: 'text.secondary' },
+  '& tbody td': { borderBottomColor: 'divider' },
+  '& tbody tr.failed td, & tbody tr.failed td.amount': { color: 'text.secondary' },
 } satisfies SxProps<Theme>
 
-export const AMOUNT_CELL_SX = { textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 'medium' } satisfies SxProps<Theme>
-const LEDGER_RULE_SX = { borderLeft: 1, borderLeftColor: 'divider' } satisfies SxProps<Theme>
-export const DEBIT_CELL_SX = { ...AMOUNT_CELL_SX, ...LEDGER_RULE_SX, color: 'error.text' } satisfies SxProps<Theme>
+export const MONO_SX = { typography: 'monoId' } satisfies SxProps<Theme>
+
+export const AMOUNT_CELL_SX = { textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 600 } satisfies SxProps<Theme>
+
+/** The denge ekseni: a 2px ochre rule between the out and in columns. */
+const AXIS_SX = { borderRight: 2, borderRightColor: 'ledger.axis' } satisfies SxProps<Theme>
+export const DEBIT_CELL_SX = { ...AMOUNT_CELL_SX, ...AXIS_SX, color: 'text.primary' } satisfies SxProps<Theme>
 export const CREDIT_CELL_SX = { ...AMOUNT_CELL_SX, color: 'success.text' } satisfies SxProps<Theme>
-export const BALANCE_CELL_SX = { ...AMOUNT_CELL_SX, ...LEDGER_RULE_SX } satisfies SxProps<Theme>
-export const CARRY_ROW_SX = { '& td': { bgcolor: 'background.highlighted1', fontWeight: 'medium' } } satisfies SxProps<Theme>
+export const BALANCE_CELL_SX = { ...AMOUNT_CELL_SX } satisfies SxProps<Theme>
+export const CARRY_ROW_SX = { '& td': { bgcolor: 'background.highlighted1', fontWeight: 600 } } satisfies SxProps<Theme>
+export const TOTAL_ROW_SX = { '& td': { borderTop: 1, borderTopColor: 'text.primary', fontWeight: 700 } } satisfies SxProps<Theme>
+/** The double rule under every total and under the main balance figure. */
+export const DOUBLE_RULE_SX = { borderBottom: '3px double', borderBottomColor: 'text.primary', display: 'inline-block' } satisfies SxProps<Theme>
 export const CLICKABLE_ROW_SX = { cursor: 'pointer' } satisfies SxProps<Theme>
