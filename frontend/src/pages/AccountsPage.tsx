@@ -27,7 +27,7 @@ export function AccountsPage() {
       />
       <ErrorNotice error={accounts.error} />
       {accounts.isPending && <LoadingState />}
-      {accounts.data && <AccountList accounts={accounts.data} />}
+      {accounts.data && <AccountList accounts={accounts.data} emptyAction={<OpenAccountButton customerId={customerId} />} />}
     </>
   )
 }

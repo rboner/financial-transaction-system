@@ -17,9 +17,11 @@ const SORT_OPTIONS = [
 interface TransactionFiltersProps {
   filters: HistoryFilters
   onChange: (filters: HistoryFilters) => void
+  /** The wide admin table fits all seven filters in one row; the 960px customer column takes two. */
+  wide?: boolean
 }
 
-export function TransactionFilters({ filters, onChange }: TransactionFiltersProps) {
+export function TransactionFilters({ filters, onChange, wide = false }: TransactionFiltersProps) {
   const { t } = useTranslation(['transactions', 'common'])
   const set = <K extends keyof HistoryFilters>(key: K, value: HistoryFilters[K]) => onChange({ ...filters, [key]: value, page: 0 })
   const amountRangeInvalid = amountRangeInverted(filters)
@@ -28,7 +30,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', lg: wide ? 'repeat(7, minmax(0, 1fr))' : undefined },
         gap: 1.5,
         p: 2,
         bgcolor: 'background.highlighted1',
@@ -85,7 +87,7 @@ export function TransactionFilters({ filters, onChange }: TransactionFiltersProp
         size="small"
         label={t('filters.sortBy')}
         value={`${filters.sort}:${filters.direction}`}
-        sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2' } }}
+        sx={{ gridColumn: { xs: '1 / -1', sm: 'span 2', lg: wide ? 'span 1' : undefined } }}
         onChange={(e) => {
           const [sort, direction] = e.target.value.split(':') as [HistoryFilters['sort'], HistoryFilters['direction']]
           onChange({ ...filters, sort, direction, page: 0 })

@@ -30,7 +30,8 @@
       "admin": "Administrador",
       "customer": "Cliente"
     },
-    "signOut": "Cerrar sesión"
+    "signOut": "Cerrar sesión",
+    "language": "Idioma"
   },
   "login": {
     "tagline": "Cada céntimo tiene dos lados: lo que sale por uno entra por el otro, y el total siempre es cero.",
@@ -47,5 +48,8 @@
   "profile": {
     "title": "Mi perfil",
     "description": "Mantenga actualizados sus datos de contacto."
+  },
+  "brand": {
+    "admin": "Administración"
   }
 }

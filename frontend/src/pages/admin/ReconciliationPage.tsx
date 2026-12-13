@@ -19,12 +19,12 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
-import PassIcon from '@material-symbols/svg-400/rounded/check_circle.svg?react'
-import FailIcon from '@material-symbols/svg-400/rounded/cancel.svg?react'
+import PassIcon from '@material-symbols/svg-400/outlined/check_circle.svg?react'
+import FailIcon from '@material-symbols/svg-400/outlined/cancel.svg?react'
 import { api } from '../../api/endpoints'
 import type { ReconciliationReport } from '../../api/types'
 import { Icon } from '../../components/Icon'
-import { AMOUNT_CELL_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from '../../components/ledgerTableStyles'
+import { AMOUNT_CELL_SX, LEDGER_TABLE_SX } from '../../components/ledgerTableStyles'
 import { ErrorNotice, LoadingState } from '../../components/Notice'
 import { PageHeader } from '../../components/PageHeader'
 import { formatDateTime, formatMoney, formatNumber } from '../../lib/format'
@@ -129,7 +129,7 @@ export function ReconciliationPage() {
                       <TableCell>{position.currency}</TableCell>
                       <TableCell sx={AMOUNT_CELL_SX}>{formatMoney(position.customerBalances, position.currency)}</TableCell>
                       <TableCell sx={AMOUNT_CELL_SX}>{formatMoney(position.cashAccountBalance, position.currency)}</TableCell>
-                      <TableCell sx={Number(position.ledgerSum) === 0 ? CREDIT_CELL_SX : DEBIT_CELL_SX}>
+                      <TableCell sx={{ ...AMOUNT_CELL_SX, color: Number(position.ledgerSum) === 0 ? 'success.text' : 'error.text' }}>
                         {formatMoney(position.ledgerSum, position.currency)}
                       </TableCell>
                     </TableRow>

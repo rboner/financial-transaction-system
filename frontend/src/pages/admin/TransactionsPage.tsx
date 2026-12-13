@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api/endpoints'
 import { StatusBadge } from '../../components/Badges'
-import { AMOUNT_CELL_SX, CLICKABLE_ROW_SX, LEDGER_TABLE_SX } from '../../components/ledgerTableStyles'
+import { AMOUNT_CELL_SX, CLICKABLE_ROW_SX, LEDGER_TABLE_SX, MONO_SX } from '../../components/ledgerTableStyles'
 import { EmptyState, ErrorNotice } from '../../components/Notice'
 import { PageHeader } from '../../components/PageHeader'
 import { Pagination } from '../../components/Pagination'
@@ -29,7 +29,7 @@ export function TransactionsPage() {
     <>
       <PageHeader title={t('allTransactions.title')} description={t('allTransactions.description')} />
       <Card>
-        <TransactionFilters filters={filters} onChange={setFilters} />
+        <TransactionFilters wide filters={filters} onChange={setFilters} />
         <ErrorNotice error={transactions.error} />
         {transactions.isSuccess && rows.length === 0 ? (
           <EmptyState title={t('allTransactions.empty')} />
@@ -59,10 +59,10 @@ export function TransactionsPage() {
                     onKeyDown={(event) => event.key === 'Enter' && setSelected(tx.id)}
                   >
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(tx.createdAt)}</TableCell>
-                    <TableCell sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{tx.referenceNo}</TableCell>
+                    <TableCell sx={{ ...MONO_SX, color: 'text.secondary', whiteSpace: 'nowrap' }}>{tx.referenceNo}</TableCell>
                     <TableCell>{typeLabel(tx.type)}</TableCell>
-                    <TableCell>{sourceIsCash(tx.type) ? t('common:cashAccount') : tx.sourceAccountNumber}</TableCell>
-                    <TableCell>{targetIsCash(tx.type) ? t('common:cashAccount') : tx.targetAccountNumber}</TableCell>
+                    <TableCell sx={sourceIsCash(tx.type) ? undefined : MONO_SX}>{sourceIsCash(tx.type) ? t('common:cashAccount') : tx.sourceAccountNumber}</TableCell>
+                    <TableCell sx={targetIsCash(tx.type) ? undefined : MONO_SX}>{targetIsCash(tx.type) ? t('common:cashAccount') : tx.targetAccountNumber}</TableCell>
                     <TableCell className="amount" sx={AMOUNT_CELL_SX}>
                       {formatMoney(tx.amount, tx.currency)}
                     </TableCell>

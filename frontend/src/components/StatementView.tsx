@@ -4,9 +4,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/endpoints'
 import type { Currency } from '../api/types'
-import { counterpartyLabel, daysAgoIso, formatDate, formatDateTime, formatMoney, typeLabel } from '../lib/format'
+import { counterpartyLabel, daysAgoIso, formatDate, formatDateTime, formatMoney, formatMoneyIn, formatMoneyOut, typeLabel } from '../lib/format'
 import { DateFilter } from './DateFilter'
-import { BALANCE_CELL_SX, CARRY_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from './ledgerTableStyles'
+import { BALANCE_CELL_SX, CARRY_ROW_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, DOUBLE_RULE_SX, LEDGER_TABLE_SX, MONO_SX, TOTAL_ROW_SX } from './ledgerTableStyles'
 import { ErrorNotice } from './Notice'
 import { Pagination } from './Pagination'
 import { StatGrid } from './StatGrid'
@@ -41,13 +41,13 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
           <StatGrid
             items={[
               { label: t('statement.openingBalance'), value: money(data.openingBalance) },
-              { label: t('statement.totalMoneyIn'), value: money(data.totalCredits), tone: 'success' },
-              { label: t('statement.totalMoneyOut'), value: money(data.totalDebits), tone: 'error' },
+              { label: t('statement.totalMoneyIn'), value: formatMoneyIn(data.totalCredits, currency), tone: 'success' },
+              { label: t('statement.totalMoneyOut'), value: formatMoneyOut(data.totalDebits.replace('-', ''), currency) },
               { label: t('statement.closingBalance'), value: money(data.closingBalance) },
             ]}
           />
           <TableContainer>
-            <Table size="small" sx={LEDGER_TABLE_SX}>
+            <Table sx={LEDGER_TABLE_SX}>
               <TableHead>
                 <TableRow>
                   <TableCell>{t('common:fields.date')}</TableCell>
@@ -62,7 +62,9 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
                 {page === 0 && (
                   <TableRow sx={CARRY_ROW_SX}>
                     <TableCell>{formatDate(data.from)}</TableCell>
-                    <TableCell colSpan={4}>{t('statement.openingBalance')}</TableCell>
+                    <TableCell colSpan={2}>{t('statement.openingBalance')}</TableCell>
+                    <TableCell sx={DEBIT_CELL_SX} />
+                    <TableCell sx={CREDIT_CELL_SX} />
                     <TableCell sx={BALANCE_CELL_SX}>{money(data.openingBalance)}</TableCell>
                   </TableRow>
                 )}
@@ -71,20 +73,20 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(line.createdAt)}</TableCell>
                     <TableCell>
                       <Typography variant="body2">{line.description ?? typeLabel(line.type)}</Typography>
-                      <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                      <Typography variant="caption" component="p" sx={{ ...MONO_SX, color: 'text.secondary' }}>
                         {line.referenceNo}
                       </Typography>
                     </TableCell>
-                    <TableCell>{counterpartyLabel(line.counterpartyAccountNumber)}</TableCell>
-                    <TableCell sx={DEBIT_CELL_SX}>{line.direction === 'DEBIT' && money(line.amount.replace('-', ''))}</TableCell>
-                    <TableCell sx={CREDIT_CELL_SX}>{line.direction === 'CREDIT' && money(line.amount)}</TableCell>
+                    <TableCell sx={line.counterpartyAccountNumber ? MONO_SX : undefined}>{counterpartyLabel(line.counterpartyAccountNumber)}</TableCell>
+                    <TableCell sx={DEBIT_CELL_SX}>{line.direction === 'DEBIT' && formatMoneyOut(line.amount.replace('-', ''), currency)}</TableCell>
+                    <TableCell sx={CREDIT_CELL_SX}>{line.direction === 'CREDIT' && formatMoneyIn(line.amount, currency)}</TableCell>
                     <TableCell sx={BALANCE_CELL_SX}>{money(line.balanceAfter)}</TableCell>
                   </TableRow>
                 ))}
                 {lastPage && (
-                  <TableRow sx={CARRY_ROW_SX}>
+                  <TableRow sx={TOTAL_ROW_SX}>
                     <TableCell>{formatDate(data.to)}</TableCell>
-                    <TableCell colSpan={4}>
+                    <TableCell colSpan={2}>
                       {t('statement.closingBalance')}
                       {data.failedAttempts > 0 && (
                         <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontWeight: 'regular' }}>
@@ -92,7 +94,11 @@ export function StatementView({ accountId, currency }: { accountId: number; curr
                         </Typography>
                       )}
                     </TableCell>
-                    <TableCell sx={BALANCE_CELL_SX}>{money(data.closingBalance)}</TableCell>
+                    <TableCell sx={DEBIT_CELL_SX}>{formatMoneyOut(data.totalDebits.replace('-', ''), currency)}</TableCell>
+                    <TableCell sx={CREDIT_CELL_SX}>{formatMoneyIn(data.totalCredits, currency)}</TableCell>
+                    <TableCell sx={BALANCE_CELL_SX}>
+                      <Box component="span" sx={DOUBLE_RULE_SX}>{money(data.closingBalance)}</Box>
+                    </TableCell>
                   </TableRow>
                 )}
               </TableBody>

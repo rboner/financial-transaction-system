@@ -28,7 +28,7 @@ import { api } from '../api/endpoints'
 import type { Currency, Period, Totals } from '../api/types'
 import { useCurrentUser } from '../auth/AuthContext'
 import { DateFilter } from '../components/DateFilter'
-import { AMOUNT_CELL_SX, CREDIT_CELL_SX, DEBIT_CELL_SX, LEDGER_TABLE_SX } from '../components/ledgerTableStyles'
+import { AMOUNT_CELL_SX, CREDIT_CELL_SX, LEDGER_TABLE_SX } from '../components/ledgerTableStyles'
 import { EmptyState, ErrorNotice } from '../components/Notice'
 import { PageHeader } from '../components/PageHeader'
 import { StatGrid } from '../components/StatGrid'
@@ -174,8 +174,8 @@ export function ReportsPage() {
               xAxis={[{ scaleType: 'band', dataKey: 'label', categoryGapRatio: chartData.length < 4 ? 0.75 : 0.4 }]}
               yAxis={[{ width: 72, valueFormatter: formatCompactNumber }]}
               series={[
-                { dataKey: 'inflow', label: t('moneyIn'), color: theme.palette.success.main, valueFormatter: chartMoney },
-                { dataKey: 'outflow', label: t('moneyOut'), color: theme.palette.error.main, valueFormatter: chartMoney },
+                { dataKey: 'inflow', label: t('moneyIn'), color: theme.palette.primary.main, valueFormatter: chartMoney },
+                { dataKey: 'outflow', label: t('moneyOut'), color: theme.palette.ledger.chartOut, valueFormatter: chartMoney },
               ]}
               borderRadius={4}
             />
@@ -195,7 +195,7 @@ export function ReportsPage() {
                 color="success"
                 value={Number(stats.data.successRate) * 100}
                 aria-label={t('stats.successRate')}
-                sx={{ height: 8, borderRadius: 4, bgcolor: 'error.light' }}
+                sx={{ height: 8, borderRadius: 0, bgcolor: 'background.highlighted1' }}
               />
             </Box>
             <TableContainer>
@@ -205,7 +205,7 @@ export function ReportsPage() {
                     <TableCell>{t('stats.columns.type')}</TableCell>
                     <TableCell sx={AMOUNT_CELL_SX}>{t('stats.columns.total')}</TableCell>
                     <TableCell sx={CREDIT_CELL_SX}>{t('stats.columns.success')}</TableCell>
-                    <TableCell sx={DEBIT_CELL_SX}>{t('stats.columns.failed')}</TableCell>
+                    <TableCell sx={AMOUNT_CELL_SX}>{t('stats.columns.failed')}</TableCell>
                     <TableCell sx={AMOUNT_CELL_SX}>{t('stats.columns.pending')}</TableCell>
                     <TableCell sx={AMOUNT_CELL_SX}>{t('stats.successRate')}</TableCell>
                   </TableRow>
@@ -216,7 +216,7 @@ export function ReportsPage() {
                       <TableCell>{typeLabel(row.type)}</TableCell>
                       <TableCell sx={AMOUNT_CELL_SX}>{formatCount(row.total)}</TableCell>
                       <TableCell sx={CREDIT_CELL_SX}>{formatCount(row.success)}</TableCell>
-                      <TableCell sx={DEBIT_CELL_SX}>{formatCount(row.failed)}</TableCell>
+                      <TableCell sx={AMOUNT_CELL_SX}>{formatCount(row.failed)}</TableCell>
                       <TableCell sx={AMOUNT_CELL_SX}>{formatCount(row.pending)}</TableCell>
                       <TableCell sx={AMOUNT_CELL_SX}>{formatPercent(row.successRate)}</TableCell>
                     </TableRow>
@@ -254,7 +254,7 @@ function TotalsRow({ totals, isAdmin }: { totals: Totals; isAdmin: boolean }) {
           value: money(totals.totalInflow),
           tone: 'success',
         },
-        { label: isAdmin ? t('totals.withdrawn') : t('moneyOut'), value: money(totals.totalOutflow), tone: 'error' },
+        { label: isAdmin ? t('totals.withdrawn') : t('moneyOut'), value: money(totals.totalOutflow) },
         { label: t('totals.net'), value: money(totals.net) },
         { label: t('totals.transferVolume'), value: money(totals.transferVolume) },
         {

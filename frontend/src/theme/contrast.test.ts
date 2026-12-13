@@ -32,6 +32,7 @@ describe.each([
     for (const surface of surfaces) {
       expect(getContrastRatio(palette.text.primary, surface)).toBeGreaterThanOrEqual(AA_NORMAL)
       expect(getContrastRatio(palette.text.secondary, surface)).toBeGreaterThanOrEqual(AA_NORMAL)
+      expect(getContrastRatio(palette.text.disabled, surface)).toBeGreaterThanOrEqual(AA_NORMAL)
     }
   })
 })

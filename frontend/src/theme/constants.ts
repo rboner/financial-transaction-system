@@ -1,40 +1,74 @@
-type Scale = Record<50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900, string>
+import type { Mode } from './tokens'
 
-/** Raw hue scales. Fixed in both modes: read colors through the palette, not from here. */
-export const COLORS = {
-  pine: {
-    50: '#EAF4F1', 100: '#CFE5DF', 200: '#A3CCC1', 300: '#73AE9F', 400: '#4A8F7E',
-    500: '#2E7464', 600: '#205E51', 700: '#184B41', 800: '#123B36', 900: '#0B2824',
+/** The Mizan identity's tokens (docs/stitch/DESIGN.md). Read colors through the palette, not from here. */
+export const MIZAN = {
+  light: {
+    primary: '#155A6B',
+    primaryHover: '#0F4654',
+    primarySubtle: '#E0EDF0',
+    primarySubtleText: '#0F4654',
+    focusRing: '#1F6F86',
+    background: '#F3F5F6',
+    surface: '#FFFFFF',
+    surfaceSunken: '#E8ECEE',
+    divider: '#D3DADD',
+    inputBorder: '#7A888E',
+    textPrimary: '#14232A',
+    textSecondary: '#46565D',
+    textTertiary: '#57666D',
+    axis: '#A86F0C',
+    success: '#1B6A42',
+    successTint: '#E1F1E7',
+    successChipText: '#155232',
+    danger: '#B3261E',
+    dangerTint: '#FBE6E3',
+    dangerChipText: '#8C1D17',
+    warning: '#8A5200',
+    warningTint: '#FCEFD8',
+    warningChipText: '#6E4100',
+    info: '#1E4E9A',
+    infoTint: '#E4EBF7',
+    infoChipText: '#173E7B',
+    neutralChipText: '#3F4D53',
+    chartOut: '#6B7A81',
   },
-  green: {
-    50: '#EAF6EF', 100: '#D2ECDC', 200: '#A6D8BA', 300: '#74C095', 400: '#45A572',
-    500: '#2A8A57', 600: '#1D7549', 700: '#165E3A', 800: '#11482D', 900: '#0B3320',
+  dark: {
+    primary: '#6FB4C7',
+    primaryHover: '#8DC6D5',
+    primarySubtle: '#17363F',
+    primarySubtleText: '#B6DCE6',
+    focusRing: '#7DC0D2',
+    background: '#0E171B',
+    surface: '#142127',
+    surfaceSunken: '#1B2B32',
+    divider: '#2B3D45',
+    inputBorder: '#6B8089',
+    textPrimary: '#E3EAF0',
+    textSecondary: '#A4B4BA',
+    textTertiary: '#93A3AA',
+    axis: '#E0A43A',
+    success: '#74C79B',
+    successTint: '#163728',
+    successChipText: '#A9E0C0',
+    danger: '#F2958B',
+    dangerTint: '#3C1D1A',
+    dangerChipText: '#F7C2BC',
+    warning: '#E6B460',
+    warningTint: '#3A2B12',
+    warningChipText: '#F3D49C',
+    info: '#90B6F0',
+    infoTint: '#1A2A45',
+    infoChipText: '#C3D6F7',
+    neutralChipText: '#C3CFD4',
+    chartOut: '#9AAAB1',
   },
-  red: {
-    50: '#FCEEEC', 100: '#F8DAD6', 200: '#F0B3AA', 300: '#E5877A', 400: '#D65F4F',
-    500: '#C24434', 600: '#A8342A', 700: '#8A2A22', 800: '#6B211B', 900: '#4D1813',
-  },
-  orange: {
-    50: '#FEF4E6', 100: '#FBE5C2', 200: '#F6CB86', 300: '#EFAE4E', 400: '#E39325',
-    500: '#C77A0E', 600: '#A3620A', 700: '#804C08', 800: '#5F3906', 900: '#3F2604',
-  },
-  blue: {
-    50: '#EBF2FB', 100: '#D3E2F6', 200: '#A8C6EC', 300: '#79A6DF', 400: '#4E87D0',
-    500: '#336CB8', 600: '#275799', 700: '#1F457A', 800: '#18355D', 900: '#102440',
-  },
-  gray: {
-    50: '#F6F8F6', 100: '#EEF1EE', 200: '#DDE3DF', 300: '#C6CEC9', 400: '#9BA6A1',
-    500: '#75817C', 600: '#5B6864', 700: '#434E4A', 800: '#2C3533', 900: '#17211F',
-  },
-  brass: {
-    50: '#FBF6EA', 100: '#F4EAD2', 200: '#EAD6A6', 300: '#DDBE77', 400: '#C9A24C',
-    500: '#AE8835', 600: '#8C6C27', 700: '#6B521D', 800: '#4C3A15', 900: '#2F240D',
-  },
-} as const satisfies Record<string, Scale>
+} as const satisfies Record<Mode, Record<string, string>>
 
-export type HueName = keyof typeof COLORS
+export type MizanTokens = (typeof MIZAN)[Mode]
 
-export const SURFACES = {
-  light: { default: COLORS.gray[100], paper: '#FFFFFF', highlighted1: COLORS.gray[50] },
-  dark: { default: '#101614', paper: '#18211F', highlighted1: '#212B29' },
+/** Archivo Narrow for headings only, Source Sans 3 for all UI and money, JetBrains Mono for references. */
+export const FONTS = {
+  heading: "'Archivo Narrow', 'Source Sans 3 Variable', sans-serif",
+  body: "'Source Sans 3 Variable', system-ui, sans-serif",
+  mono: "'JetBrains Mono', ui-monospace, monospace",
 } as const
